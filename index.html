@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Futsal League Manager</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root { --c1: #667eea; --c2: #764ba2; }
@@ -12,7 +13,6 @@ body {
   background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
   min-height: 100vh; color: #e8e8e8; padding: 16px; line-height: 1.5;
 }
-/* Login dynamic backgrounds */
 body.login-bg-animated {
   background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #1a2980, #26d0ce);
   background-size: 400% 400%;
@@ -145,7 +145,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .stat-card .sv { font-size: 21px; font-weight: 700; color: #1a1a2e; }
 .stat-card.green { background: #f0fff4; border-color: #b2f2bb; }
 
-/* Standings Ref */
 .standings-box { border: 1px solid #e6e9ef; border-radius: 10px; padding: 16px; margin-bottom: 16px; background: #fff; }
 .standings-box h3 { font-size: 16px; margin-bottom: 10px; font-weight: 700; }
 .standings-ref { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -176,7 +175,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .ms-goals { margin-top: 14px; font-size: 13px; color: #666; line-height: 1.8; }
 .ms-goals .goal-line { display: block; }
 
-/* === LIVE FULLSCREEN CONSOLE === */
 .live-fullscreen { position: fixed; inset: 0; z-index: 2000; background: #0b1120;
   color: #f8fafc; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; }
 .live-top { display: flex; justify-content: space-between; align-items: center;
@@ -188,7 +186,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
   letter-spacing: 1px; text-transform: uppercase; display: inline-block; margin-bottom: 4px; }
 .live-top .meta { color: #94a3b8; font-size: 12px; }
 
-/* 6-Digit Centered Timer Bar (Req 3) */
 .live-timer-bar { display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 10px; background: #1e293b; padding: 16px 18px; border-radius: 16px;
   margin-bottom: 14px; border: 1px solid rgba(255,255,255,.1); }
@@ -202,7 +199,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .timer-ctrl input, .timer-ctrl select { padding: 6px 10px; border-radius: 6px;
   border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 12px; }
 
-/* Floating Timer Pill when console closed (Req 3) */
 .floating-timer-pill { position: fixed; bottom: 18px; right: 18px; z-index: 1500;
   background: #0f172a; color: #fff; border: 2px solid #38bdf8;
   border-radius: 14px; padding: 10px 16px; box-shadow: 0 12px 36px rgba(0,0,0,.6);
@@ -259,7 +255,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .filter-row select, .filter-row input { padding: 7px 10px; border: 1px solid #ddd;
   border-radius: 6px; font-size: 12px; font-family: inherit; background: #fff; }
 
-/* Finance */
 .fin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap: 14px; margin-bottom: 16px; }
 .fin-card { border-radius: 12px; padding: 16px; text-align: center; border: 1.5px solid #e5e7eb; background: #fff; }
 .fin-card .fc-title { font-size: 12px; color: #6b7280; margin-bottom: 4px; }
@@ -280,7 +275,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .badge-manual { display: inline-block; padding: 2px 8px; border-radius: 6px;
   background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 700; }
 
-/* Login Info Rich Text Display (Req 1) */
 .login-info-box { margin-top: 18px; padding-top: 16px; border-top: 1.5px solid #eee; }
 .login-info-content { font-size: 13.5px; color: #334155; }
 .login-info-content h1, .login-info-content h2, .login-info-content h3 { color: #1a1a2e; margin: 8px 0; }
@@ -289,7 +283,6 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .login-info-content table { width: 100%; border-collapse: collapse; margin: 8px 0; }
 .login-info-content td, .login-info-content th { border: 1px solid #ddd; padding: 6px; }
 
-/* WYSIWYG Editor Toolbar */
 .wysiwyg-toolbar { display: flex; gap: 5px; flex-wrap: wrap; background: #f1f5f9;
   padding: 8px; border: 1.5px solid #cbd5e1; border-bottom: none;
   border-radius: 8px 8px 0 0; align-items: center; }
@@ -303,15 +296,42 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
   border-radius: 0 0 8px 8px; background: #fff; color: #1e293b; overflow-y: auto;
   outline: none; font-size: 14px; }
 .wysiwyg-editor:focus { border-color: var(--c1); }
+.sync-badge { position: fixed; bottom: 12px; left: 12px; z-index: 1800;
+  font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+  background: rgba(15,23,42,.85); color: #94a3b8; border: 1px solid rgba(255,255,255,.15);
+  display: none; }
+.sync-badge.show { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="floatingTimerRoot"></div>
+<div id="syncBadge" class="sync-badge">☁️ <span id="syncBadgeText">Terhubung Supabase</span></div>
 <script>
 
-/* ==================== STORAGE ==================== */
+/* ==================== SUPABASE CONFIG ==================== */
+const SUPABASE_URL = 'https://swcwersowmehqgsgjwqa.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uD0jTx37NbXmLWidttGiZw_M-Yx41_3';
+let supabaseClient = null;
+try {
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+} catch (e) { console.warn('Supabase init error:', e); }
+
+function showSyncBadge(text) {
+  const b = document.getElementById('syncBadge');
+  const t = document.getElementById('syncBadgeText');
+  if (!b || !t) return;
+  t.textContent = text;
+  b.classList.add('show');
+  clearTimeout(window.__syncBadgeTimer);
+  window.__syncBadgeTimer = setTimeout(() => b.classList.remove('show'), 2200);
+}
+
+/* ==================== STORAGE & DEFAULT ==================== */
 const STORAGE_KEY = 'futsal_league_v4';
+const CLOUD_ROW_ID = 'futsal_league_state';
 
 const DEFAULT_FIELDS = () => ([
   { id: 'fullName',   label: 'Nama Lengkap',    type: 'text',   required: true,  enabled: true, options: [] },
@@ -353,7 +373,6 @@ const DEFAULT_SETTINGS = () => ({
     teamNameAlign: 'split',
     showEventsUnderTeam: true
   },
-  // Req 1: Login Info & Background
   loginInfoHtml: `<h3>📢 Informasi Event & Tatacara Pendaftaran</h3>
 <p>Selamat datang di <b>SMANSIX FUTSAL LEAGUE</b>! Berikut ketentuan pendaftaran dan sistem kompetisi:</p>
 <ul>
@@ -362,7 +381,7 @@ const DEFAULT_SETTINGS = () => ({
   <li><b>Biaya Registrasi & Denda:</b> Pembayaran registrasi dilakukan ke panitia. Kartu kuning dan merah dikenakan denda sesuai ketentuan.</li>
 </ul>`,
   loginInfoStyle: { lineHeight: 1.5, paraSpacing: 10, defaultFont: 'Arial, sans-serif' },
-  loginBgType: 'animated', // 'animated' | 'gradient' | 'image'
+  loginBgType: 'animated',
   loginBgGradient: 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)',
   loginBgImage: ''
 });
@@ -399,7 +418,7 @@ function migrate(db) {
     if (t.regPaid === undefined) t.regPaid = false;
     if (t.regAmount === undefined) t.regAmount = db.settings.fees.registration;
     if (t.regDate === undefined) t.regDate = new Date(t.createdAt || Date.now()).toISOString().slice(0,10);
-    if (t.logo === undefined) t.logo = ''; // Req 4
+    if (t.logo === undefined) t.logo = '';
   });
 
   if (!Array.isArray(db.players)) db.players = [];
@@ -437,7 +456,6 @@ function migrate(db) {
   if (!Array.isArray(db.finance.manualTransactions)) db.finance.manualTransactions = [];
   if (db.finance.openingBalance === undefined) db.finance.openingBalance = 0;
 
-  // Req 3: Persistent global live timer
   if (!db.liveTimer) {
     db.liveTimer = {
       matchId: null,
@@ -452,17 +470,67 @@ function migrate(db) {
   return db;
 }
 
-function loadDB() {
+function loadLocalDB() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('futsal_league_v3') || localStorage.getItem('futsal_league_v2') || localStorage.getItem('futsal_league_v1');
     if (raw) return migrate(JSON.parse(raw));
-  } catch (e) { console.warn('loadDB error', e); }
+  } catch (e) { console.warn('loadLocalDB error', e); }
   return migrate({});
 }
-let DB = loadDB();
+
+let DB = loadLocalDB();
+
+/* ==================== CLOUD SYNC (SUPABASE) ==================== */
+let __syncTimeout = null;
+let __cloudBusy = false;
+
+async function loadDBFromSupabase() {
+  if (!supabaseClient) return null;
+  try {
+    const { data, error } = await supabaseClient
+      .from('app_state')
+      .select('data')
+      .eq('id', CLOUD_ROW_ID)
+      .maybeSingle();
+
+    if (error) { console.warn('Supabase load error:', error.message); return null; }
+    if (!data || !data.data) return null;
+    return migrate(data.data);
+  } catch (err) {
+    console.warn('Supabase load exception:', err);
+    return null;
+  }
+}
+
+async function saveDBToSupabaseNow() {
+  if (!supabaseClient || __cloudBusy) return;
+  __cloudBusy = true;
+  try {
+    const { error } = await supabaseClient
+      .from('app_state')
+      .upsert({
+        id: CLOUD_ROW_ID,
+        data: DB,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+    if (error) {
+      console.error('Supabase save error:', error);
+      showSyncBadge('⚠️ Gagal sync cloud');
+    } else {
+      showSyncBadge('☁️ Tersimpan ke Cloud');
+    }
+  } catch (err) {
+    console.error('Supabase save exception:', err);
+    showSyncBadge('⚠️ Offline / lokal saja');
+  } finally {
+    __cloudBusy = false;
+  }
+}
+
 function saveDB() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
-  catch (e) { alert('Gagal menyimpan data (storage penuh?).'); }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); } catch (e) { console.warn('localStorage penuh'); }
+  if (__syncTimeout) clearTimeout(__syncTimeout);
+  __syncTimeout = setTimeout(() => { saveDBToSupabaseNow(); }, 600);
 }
 
 /* ==================== STATE ==================== */
@@ -577,7 +645,6 @@ function teamBadgeHTML(team, size = 26) {
   return `<span class="club-badge" style="width:${size}px;height:${size}px;font-size:${fs}px;background:${col}">${esc(initials)}</span>`;
 }
 
-/* === Player helpers === */
 function playerName(p) {
   const nameField = DB.settings.playerFields.find(f => f.id === 'fullName')
                  || DB.settings.playerFields.find(f => f.type === 'text');
@@ -599,7 +666,6 @@ function playerSummary(p) {
   return parts.join(' · ');
 }
 
-/* === Match helpers === */
 function matchScore(m) {
   let home = 0, away = 0;
   (m.events || []).forEach(e => {
@@ -771,7 +837,7 @@ function sortedAllMatches() {
   });
 }
 
-/* ==================== TIMER & BUZZER ENGINE (Req 3) ==================== */
+/* ==================== TIMER & BUZZER ==================== */
 function formatClock6(totalSec) {
   const s = Math.max(0, Math.floor(totalSec || 0));
   const hh = Math.floor(s / 3600);
@@ -781,9 +847,7 @@ function formatClock6(totalSec) {
 }
 function getTimerRemainingOrElapsed() {
   const t = DB.liveTimer;
-  if (t.mode === 'countdown') {
-    return Math.max(0, t.durationMin * 60 - t.elapsedSec);
-  }
+  if (t.mode === 'countdown') return Math.max(0, t.durationMin * 60 - t.elapsedSec);
   return t.elapsedSec;
 }
 function getCurrentMatchMinute() {
@@ -830,7 +894,6 @@ function startGlobalLiveTicker() {
     const elapsed = Math.max(0, Math.floor((now - t.startedAt) / 1000));
     t.elapsedSec = elapsed;
 
-    // Check expiration in countdown mode
     if (t.mode === 'countdown' && elapsed >= t.durationMin * 60) {
       t.elapsedSec = t.durationMin * 60;
       t.running = false;
@@ -966,7 +1029,7 @@ function computeLedger(periodMonth) {
   return { opening, rows, totalIn, totalOut, closing: running };
 }
 
-/* ==================== PRINT ENGINE (Req 6: Flexible Portrait/Landscape) ==================== */
+/* ==================== PRINT ENGINE ==================== */
 function openPrintWindow(title, bodyHTML, defaultLandscape, isA4) {
   const w = window.open('', '_blank', 'width=1120,height=820');
   if (!w) { alert('Popup diblokir browser. Izinkan popup untuk mencetak.'); return; }
@@ -1119,7 +1182,6 @@ function printTeam(teamId) {
   }
   openPrintWindow('Tim ' + team.name, html, false, true);
 }
-
 function printGroupsA4() {
   let html = printHeaderHTML(`PEMBAGIAN GRUP — ${DB.settings.leagueName}`, 'PEMBAGIAN GRUP');
   if (DB.groups.length === 0) html += '<p style="text-align:center">Belum ada grup.</p>';
@@ -1143,7 +1205,6 @@ function printGroupsA4() {
   }
   openPrintWindow('Pembagian Grup A4', html, false, true);
 }
-
 function printGroupSchedule(groupId) {
   const group = DB.groups.find(g => g.id === groupId);
   if (!group) return;
@@ -1184,7 +1245,6 @@ function printGroupSchedule(groupId) {
   html += '</tbody></table>';
   openPrintWindow('Jadwal ' + group.name, html, true, true);
 }
-
 function printFullSchedule() {
   if (DB.matches.length === 0) { alert('Belum ada jadwal pertandingan.'); return; }
   const allMatches = sortedAllMatches();
@@ -1234,7 +1294,6 @@ function printFullSchedule() {
     </table>`;
   openPrintWindow('Jadwal Keseluruhan', html, true, true);
 }
-
 function printStandings(groupId) {
   const groups = groupId ? DB.groups.filter(g => g.id === groupId) : DB.groups;
   if (groups.length === 0) { alert('Belum ada grup.'); return; }
@@ -1264,7 +1323,6 @@ function printStandings(groupId) {
   html += `<p style="font-size:9px;color:#475569">T: Tanding · M: Menang · S: Seri · K: Kalah · GM: Gol Masuk · GK: Gol Kemasukan · SG: Selisih Gol</p>`;
   openPrintWindow('Klasemen', html, false, true);
 }
-
 function printTodayMatches() {
   const today = state.todayDate;
   const allMatches = sortedAllMatches();
@@ -1297,7 +1355,6 @@ function printTodayMatches() {
   }
   openPrintWindow('Pertandingan', html, false, true);
 }
-
 function printTopScorersOnly() {
   const scorers = topScorersData();
   let html = printHeaderHTML('Top Skor Pemain', 'TOP SKOR');
@@ -1317,7 +1374,6 @@ function printTopScorersOnly() {
   html += `</tbody></table>`;
   openPrintWindow('Top Skor', html, false, true);
 }
-
 function printCardRecapOnly() {
   const cards = cardRecapData();
   const yFee = DB.settings.fees.yellowCard;
@@ -1352,7 +1408,6 @@ function printCardRecapOnly() {
   html += `</tbody></table>`;
   openPrintWindow('Rekap Kartu', html, false, true);
 }
-
 function printPayments() {
   let totalPaid = 0, totalUnpaid = 0, countPaid = 0;
   DB.teams.forEach(t => {
@@ -1388,7 +1443,6 @@ function printPayments() {
   html += `</tbody></table>`;
   openPrintWindow('Pembayaran Registrasi', html, false, true);
 }
-
 function printFinanceLedger() {
   const period = state.financeMonth;
   const { opening, rows, totalIn, totalOut, closing } = computeLedger(period);
@@ -1448,7 +1502,6 @@ function currentViewHTML() {
   }
 }
 
-/* ---------- LOGIN (Req 1: Remove subtitle, add Info & Background) ---------- */
 function viewLogin() {
   const logoHTML = DB.settings.logo ? `<img src="${DB.settings.logo}" alt="logo">` : '';
   const st = DB.settings.loginInfoStyle || { lineHeight: 1.5, paraSpacing: 10, defaultFont: 'Arial, sans-serif' };
@@ -1632,7 +1685,7 @@ function viewAdminHome() {
     ${adminNav('admin')}${flashHTML()}
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">Ringkasan</h3>
-      <p class="muted" style="margin-bottom:14px">Data liga futsal saat ini.</p>
+      <p class="muted" style="margin-bottom:14px">Data liga futsal saat ini. Sinkronisasi cloud: <b>Supabase Online</b> ☁️</p>
       <div class="admin-menu">
         <div class="admin-menu-card" data-nav="adminTeams">
           <div class="icon">📋</div><h4>${esc(pn('adminTeams'))}</h4>
@@ -1669,7 +1722,6 @@ function viewAdminHome() {
   </div>`;
 }
 
-/* ---------- DAFTAR PEMAIN / TIM (Req 1 + Req 4 Logo) ---------- */
 function viewAdminTeams() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const assigned = new Set();
@@ -1909,7 +1961,6 @@ function teamDetailModalHTML(team) {
   </div></div>`;
 }
 
-/* ---------- PEMBAGIAN GRUP ---------- */
 function viewAdminGroups() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const groups = DB.groups;
@@ -1988,7 +2039,6 @@ function groupAddModalHTML() {
   </div></div>`;
 }
 
-/* ---------- JADWAL ---------- */
 function getPekanList() {
   const arr = [];
   for (let i = 1; i <= 30; i++) arr.push(i);
@@ -2119,7 +2169,6 @@ function viewAdminSchedule() {
   </div>`;
 }
 
-/* ---------- PERTANDINGAN HARI INI ---------- */
 function viewAdminToday() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const today = state.todayDate;
@@ -2193,7 +2242,6 @@ function viewAdminToday() {
   </div>`;
 }
 
-/* ---------- LIVE CONSOLE FULLSCREEN (Req 3, 4, 5) ---------- */
 function liveConsoleHTML() {
   const m = DB.matches.find(x => x.id === state.liveMatchId);
   if (!m) return '';
@@ -2275,7 +2323,6 @@ function liveConsoleHTML() {
       <button class="btn btn-danger btn-sm" id="btnCloseLive">✕ Tutup Full Screen (Timer Tetap Jalan)</button>
     </div>
 
-    <!-- 6-Digit Centered Timer Bar (Req 3) -->
     <div class="live-timer-bar">
       <div class="timer-clock-big ${expiredClass}" id="liveTimerDisplay">${formatClock6(currentClockVal)}</div>
       <div class="timer-ctrl">
@@ -2294,7 +2341,6 @@ function liveConsoleHTML() {
       </div>
     </div>
 
-    <!-- Big Scoreboard with Logos (Req 4) & Goals under team name (Req 4) -->
     <div class="live-board">
       <div class="live-board-score-row">
         <div class="live-team-col home">
@@ -2351,7 +2397,6 @@ function liveConsoleHTML() {
   </div>`;
 }
 
-/* Floating Timer Pill when Console is Closed (Req 3) */
 function renderFloatingTimer() {
   const root = document.getElementById('floatingTimerRoot');
   if (!root) return;
@@ -2361,7 +2406,6 @@ function renderFloatingTimer() {
     return;
   }
   if (state.liveMatchId) {
-    // Console is open, no need floating pill
     root.innerHTML = '';
     return;
   }
@@ -2393,7 +2437,6 @@ function renderFloatingTimer() {
   };
 }
 
-/* ---------- KLASEMEN ---------- */
 function viewAdminStandings() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const groups = DB.groups;
@@ -2451,7 +2494,6 @@ function viewAdminStandings() {
   </div>`;
 }
 
-/* ---------- TOP SKOR & KARTU ---------- */
 function viewAdminTopScorers() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const scorers = topScorersData();
@@ -2507,7 +2549,6 @@ function viewAdminTopScorers() {
   </div>`;
 }
 
-/* ---------- PEMBAYARAN REGISTRASI ---------- */
 function viewAdminPayments() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const stdFee = Number(DB.settings.fees.registration) || 0;
@@ -2565,7 +2606,6 @@ function viewAdminPayments() {
   </div>`;
 }
 
-/* ---------- REKAP KARTU & DENDA ---------- */
 function viewAdminCardRecap() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const cards = cardRecapData();
@@ -2620,7 +2660,6 @@ function viewAdminCardRecap() {
   </div>`;
 }
 
-/* ---------- CATATAN KEUANGAN ---------- */
 function viewAdminFinance() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const period = state.financeMonth;
@@ -2772,7 +2811,6 @@ function exportFinanceExcel() {
   a.click();
 }
 
-/* ---------- SETTINGS (Req 1, Req 2, etc) ---------- */
 function viewSettings() {
   if (!state.isAdmin) { state.view = 'login'; return viewLogin(); }
   const fields = DB.settings.playerFields;
@@ -2831,7 +2869,6 @@ function viewSettings() {
   return `<div class="container">
     ${adminNav('settings')}${flashHTML()}
 
-    <!-- Identitas Liga -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">🏷️ Identitas Liga</h3>
       <p class="muted" style="margin-bottom:14px">Ubah nama liga, sub-judul, logo, dan tema warna.</p>
@@ -2853,7 +2890,6 @@ function viewSettings() {
       <button class="btn btn-primary" id="btnSaveIdentity">Simpan Identitas Liga</button>
     </div>
 
-    <!-- Req 1: Login Page Info (WYSIWYG) & Background -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">📝 Informasi Halaman Login &amp; Background</h3>
       <p class="muted" style="margin-bottom:12px">Edit informasi event (tatacara pendaftaran, sistem kompetisi, dll) dengan editor ala Microsoft Word, serta atur background layar awal.</p>
@@ -2923,10 +2959,9 @@ function viewSettings() {
       <button class="btn btn-primary mt-2" id="btnSaveLoginInfo">💾 Simpan Info &amp; Background Login</button>
     </div>
 
-    <!-- Req 2: Backup JSON Export / Import -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">💾 Backup &amp; Restore Data (JSON)</h3>
-      <p class="muted" style="margin-bottom:14px">Export seluruh data liga ke file JSON untuk dipindah ke HP/device lain, lalu Import kembali di device tujuan.</p>
+      <p class="muted" style="margin-bottom:14px">Data utama sudah otomatis tersimpan di Supabase Cloud ☁️. Kamu juga bisa export/import file JSON sebagai cadangan lokal.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-primary" id="btnExportJSON">📤 Export JSON (Backup)</button>
         <label class="btn btn-success" style="cursor:pointer">
@@ -2936,7 +2971,6 @@ function viewSettings() {
       </div>
     </div>
 
-    <!-- Biaya / Tarif -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">💵 Biaya Registrasi &amp; Denda Kartu</h3>
       <p class="muted" style="margin-bottom:14px">Digunakan di halaman Pembayaran, Rekap Kartu, dan otomatis masuk ke Buku Kas.</p>
@@ -2951,7 +2985,6 @@ function viewSettings() {
       <button class="btn btn-primary" id="btnSaveFees">Simpan Tarif</button>
     </div>
 
-    <!-- Tampilan Live Score -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">⚡ Tampilan Live Score (Full Screen)</h3>
       <p class="muted" style="margin-bottom:14px">Atur ukuran font nama tim, tampil/tidaknya nama tim, dan daftar pencetak gol di bawah nama tim.</p>
@@ -2975,7 +3008,6 @@ function viewSettings() {
       <button class="btn btn-primary" id="btnSaveLiveDisplay">Simpan Tampilan Live</button>
     </div>
 
-    <!-- Wasit & Scoring Board -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">👨‍⚖️ Daftar Wasit &amp; Scoring Board</h3>
       <p class="muted" style="margin-bottom:14px">Nama yang ditambahkan di sini akan muncul di dropdown saat mengatur jadwal pertandingan.</p>
@@ -2999,7 +3031,6 @@ function viewSettings() {
       </div>
     </div>
 
-    <!-- Nama Halaman -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">📑 Nama Halaman</h3>
       <p class="muted" style="margin-bottom:14px">Ubah nama menu/navbar dan judul tiap halaman.</p>
@@ -3007,7 +3038,6 @@ function viewSettings() {
       <button class="btn btn-primary" id="btnSavePageNames">Simpan Nama Halaman</button>
     </div>
 
-    <!-- Field Form Pemain -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">📝 Field Form Pemain</h3>
       <p class="muted" style="margin-bottom:14px">Pertanyaan yang muncul di form pendaftaran pemain.</p>
@@ -3034,7 +3064,6 @@ function viewSettings() {
       </div>
     </div>
 
-    <!-- Password Super Admin -->
     <div class="card">
       <h3 style="font-size:16px;margin-bottom:4px">🔒 Password Super Admin</h3>
       <p class="muted" style="margin-bottom:12px">Default: <code>admin123</code></p>
@@ -3051,7 +3080,6 @@ function applyThemeAndBodyClass() {
   document.documentElement.style.setProperty('--c1', t.primary);
   document.documentElement.style.setProperty('--c2', t.secondary);
 
-  // Req 1: Apply login background
   document.body.classList.remove('login-bg-animated', 'login-bg-image');
   if (state.view === 'login') {
     const bgType = DB.settings.loginBgType || 'animated';
@@ -3154,7 +3182,6 @@ function removeEvent(matchId, eventId) {
 }
 
 function bindEvents() {
-  /* Login Tim */
   const loginForm = document.getElementById('loginForm');
   if (loginForm) loginForm.onsubmit = e => {
     e.preventDefault();
@@ -3172,7 +3199,6 @@ function bindEvents() {
   const goAdmin = document.getElementById('goAdmin');
   if (goAdmin) goAdmin.onclick = () => navigate('adminLogin');
 
-  /* Register */
   const registerForm = document.getElementById('registerForm');
   if (registerForm) registerForm.onsubmit = async e => {
     e.preventDefault();
@@ -3207,7 +3233,6 @@ function bindEvents() {
   const goLogin = document.getElementById('goLogin');
   if (goLogin) goLogin.onclick = () => navigate('login');
 
-  /* Dashboard Tim */
   const btnLogout = document.getElementById('btnLogout');
   if (btnLogout) btnLogout.onclick = () => { state.currentTeamId = null; navigate('login'); };
   const btnPrintMyTeam = document.getElementById('btnPrintMyTeam');
@@ -3228,7 +3253,6 @@ function bindEvents() {
     } catch (err) { flash('error', 'Gagal memproses logo.'); }
   };
 
-  /* Edit/Delete Pemain & Admin Add Player */
   document.querySelectorAll('[data-admin-add-player]').forEach(btn => {
     btn.onclick = e => {
       e.stopPropagation();
@@ -3257,7 +3281,6 @@ function bindEvents() {
     };
   });
 
-  /* Player Modal */
   const playerForm = document.getElementById('playerForm');
   if (playerForm) {
     playerForm.onsubmit = handlePlayerSubmit;
@@ -3284,7 +3307,6 @@ function bindEvents() {
     };
   }
 
-  /* Admin Login */
   const adminLoginForm = document.getElementById('adminLoginForm');
   if (adminLoginForm) adminLoginForm.onsubmit = e => {
     e.preventDefault();
@@ -3295,14 +3317,12 @@ function bindEvents() {
   const goLoginFromAdmin = document.getElementById('goLoginFromAdmin');
   if (goLoginFromAdmin) goLoginFromAdmin.onclick = () => navigate('login');
 
-  /* Admin Nav */
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.onclick = () => navigate(el.dataset.nav);
   });
   const btnAdminLogout = document.getElementById('btnAdminLogout');
   if (btnAdminLogout) btnAdminLogout.onclick = () => { state.isAdmin = false; navigate('login'); };
 
-  /* Daftar Pemain: Filter & Sort */
   const filterClass = document.getElementById('filterClass');
   if (filterClass) filterClass.onchange = () => { state.teamFilterClass = filterClass.value; render(); };
   const filterGroup = document.getElementById('filterGroup');
@@ -3429,7 +3449,6 @@ function bindEvents() {
     if (e.target === teamAddModal) { state.teamAddModal = false; render(); }
   };
 
-  /* Pembagian Grup */
   document.querySelectorAll('[data-toggle-group]').forEach(btn => {
     btn.onclick = () => {
       const gid = btn.dataset.toggleGroup;
@@ -3474,7 +3493,6 @@ function bindEvents() {
     };
   });
 
-  /* Jadwal */
   document.querySelectorAll('[data-generate-schedule]').forEach(btn => {
     btn.onclick = () => {
       const g = DB.groups.find(x => x.id === btn.dataset.generateSchedule);
@@ -3517,7 +3535,6 @@ function bindEvents() {
   const btnPrintFullSchedule = document.getElementById('btnPrintFullSchedule');
   if (btnPrintFullSchedule) btnPrintFullSchedule.onclick = () => printFullSchedule();
 
-  /* Live Console (Req 3, 4, 5) */
   document.querySelectorAll('[data-live-match]').forEach(btn => {
     btn.onclick = () => {
       const mid = btn.dataset.liveMatch;
@@ -3596,12 +3613,10 @@ function bindEvents() {
   });
   const btnCloseLive = document.getElementById('btnCloseLive');
   if (btnCloseLive) btnCloseLive.onclick = () => {
-    // Req 3: DO NOT STOP timer! Keep running in background.
     state.liveMatchId = null;
     render();
   };
 
-  /* Today Page */
   const todayDateInput = document.getElementById('todayDateInput');
   if (todayDateInput) todayDateInput.onchange = () => {
     state.todayDate = todayDateInput.value || new Date().toISOString().slice(0,10);
@@ -3626,7 +3641,6 @@ function bindEvents() {
   const btnPrintToday = document.getElementById('btnPrintToday');
   if (btnPrintToday) btnPrintToday.onclick = () => printTodayMatches();
 
-  /* Standings & Top Scorers Prints */
   document.querySelectorAll('[data-print-standings]').forEach(btn => {
     btn.onclick = () => printStandings(btn.dataset.printStandings);
   });
@@ -3637,7 +3651,6 @@ function bindEvents() {
   const btnPrintCardRecapOnly = document.getElementById('btnPrintCardRecapOnly');
   if (btnPrintCardRecapOnly) btnPrintCardRecapOnly.onclick = () => printCardRecapOnly();
 
-  /* Pembayaran */
   document.querySelectorAll('[data-toggle-paid]').forEach(cb => {
     cb.onchange = () => {
       const t = DB.teams.find(x => x.id === cb.dataset.togglePaid);
@@ -3665,7 +3678,6 @@ function bindEvents() {
   const btnPrintCardRecapPage = document.getElementById('btnPrintCardRecapPage');
   if (btnPrintCardRecapPage) btnPrintCardRecapPage.onclick = () => printCardRecapOnly();
 
-  /* Catatan Keuangan */
   const financeMonthInput = document.getElementById('financeMonthInput');
   if (financeMonthInput) financeMonthInput.onchange = () => {
     state.financeMonth = financeMonthInput.value || 'all';
@@ -3736,7 +3748,6 @@ function bindEvents() {
     };
   });
 
-  /* Settings */
   const btnSaveIdentity = document.getElementById('btnSaveIdentity');
   if (btnSaveIdentity) btnSaveIdentity.onclick = () => {
     const name = document.getElementById('setLeagueName').value.trim();
@@ -3767,7 +3778,6 @@ function bindEvents() {
     flash('success', 'Logo dihapus.');
   };
 
-  /* Req 1: Login Background & WYSIWYG */
   const setLoginBgType = document.getElementById('setLoginBgType');
   if (setLoginBgType) setLoginBgType.onchange = () => {
     const wrapGrad = document.getElementById('loginBgColorWrap');
@@ -3785,7 +3795,6 @@ function bindEvents() {
       flash('success', 'Background login diperbarui.');
     } catch (e) { flash('error', 'Gagal upload background.'); }
   };
-  /* WYSIWYG toolbar commands */
   document.querySelectorAll('#wysiwygToolbar button[data-wcmd]').forEach(btn => {
     btn.onclick = () => {
       const cmd = btn.dataset.wcmd;
@@ -3813,7 +3822,6 @@ function bindEvents() {
     const ed = document.getElementById('wysiwygEditor');
     if (!ed || !wyLineHeight.value) return;
     ed.focus();
-    // Apply line-height to selection block or editor style
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed) {
       document.execCommand('formatBlock', false, 'div');
@@ -3853,7 +3861,6 @@ function bindEvents() {
     flash('success', 'Info Login & Background disimpan.');
   };
 
-  /* Req 2: Backup JSON Export / Import */
   const btnExportJSON = document.getElementById('btnExportJSON');
   if (btnExportJSON) btnExportJSON.onclick = () => {
     const dataStr = JSON.stringify(DB, null, 2);
@@ -3883,7 +3890,6 @@ function bindEvents() {
     reader.readAsText(file);
   };
 
-  /* Settings: Fees */
   const btnSaveFees = document.getElementById('btnSaveFees');
   if (btnSaveFees) btnSaveFees.onclick = () => {
     DB.settings.fees.registration = Math.max(0, parseInt(document.getElementById('setFeeReg').value, 10) || 0);
@@ -3893,7 +3899,6 @@ function bindEvents() {
     flash('success', 'Tarif biaya & denda disimpan.');
   };
 
-  /* Settings: Live Display */
   const btnSaveLiveDisplay = document.getElementById('btnSaveLiveDisplay');
   if (btnSaveLiveDisplay) btnSaveLiveDisplay.onclick = () => {
     DB.settings.liveDisplay.showTeamName = document.getElementById('setLdShowTeamName').value === '1';
@@ -3903,7 +3908,6 @@ function bindEvents() {
     flash('success', 'Tampilan Live Score disimpan.');
   };
 
-  /* Settings: Wasit & Board */
   const btnAddRef = document.getElementById('btnAddRef');
   if (btnAddRef) btnAddRef.onclick = () => {
     const val = document.getElementById('newRefName').value.trim();
@@ -3937,7 +3941,6 @@ function bindEvents() {
     };
   });
 
-  /* Settings: Page names */
   const btnSavePageNames = document.getElementById('btnSavePageNames');
   if (btnSavePageNames) btnSavePageNames.onclick = () => {
     document.querySelectorAll('[data-page-name]').forEach(inp => {
@@ -3949,7 +3952,6 @@ function bindEvents() {
     flash('success', 'Nama halaman disimpan.');
   };
 
-  /* Settings: Fields */
   document.querySelectorAll('[data-field-enable]').forEach(cb => {
     cb.onchange = () => {
       const f = DB.settings.playerFields.find(x => x.id === cb.dataset.fieldEnable);
@@ -4015,8 +4017,23 @@ function bindEvents() {
 }
 
 /* ==================== INIT ==================== */
-startGlobalLiveTicker();
-render();
+(async function initApp() {
+  // 1. Ambil data dari Supabase terlebih dahulu
+  const cloudDB = await loadDBFromSupabase();
+  if (cloudDB) {
+    DB = cloudDB;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); } catch (e) {}
+    showSyncBadge('☁️ Data dimuat dari Supabase');
+  } else {
+    // 2. Jika di cloud belum ada, coba kirim data lokal ke cloud
+    showSyncBadge('☁️ Menggunakan data lokal');
+    if (DB.teams.length > 0 || DB.players.length > 0 || DB.matches.length > 0) {
+      saveDBToSupabaseNow();
+    }
+  }
+  startGlobalLiveTicker();
+  render();
+})();
 </script>
 </body>
 </html>
