@@ -2622,14 +2622,27 @@ function teamDetailModalHTML(team) {
 
 /* ---------- PEMBAGIAN GRUP + MODE KOMPETISI ---------- */
 function viewAdminGroups() {
+  // Kartu pemilih mode selalu tampil di paling atas
+  const modeSelectorHTML = `<div class="card" style="border:2px solid #6366f1;">
+    <h3 style="font-size:16px;margin-bottom:6px">⚙️ Sistem Kompetisi</h3>
+    <p class="muted" style="margin-bottom:10px">Pilih sistem kompetisi liga futsal. Jika memilih <b>Knockout Penuh</b>, pembagian grup dinonaktifkan. Jika memilih <b>Sistem Liga</b>, pembagian grup &amp; jadwal aktif.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn ${DB.competitionMode === 'league' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeLeague">🏆 Sistem Liga (Grup + Knockout)</button>
+      <button class="btn ${DB.competitionMode === 'knockout' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeKnockout">⚔️ Knockout Penuh (Gugur Tunggal)</button>
+    </div>
+  </div>`;
+
   if (DB.competitionMode === 'knockout') {
     return `<div class="container">${embedBannerHTML()}${adminNav('adminGroups')}${flashHTML()}
+      ${modeSelectorHTML}
       <div class="card">
         <h3 style="font-size:16px;margin-bottom:6px">Mode Kompetisi: Knockout Penuh</h3>
-        <p class="muted" style="margin-bottom:12px">Pembagian Grup dinonaktifkan karena kompetisi menggunakan sistem Gugur Tunggal (Knockout). Silakan buka halaman <b>Bagan Knockout</b>.</p>
+        <p class="muted" style="margin-bottom:12px">Pembagian Grup dinonaktifkan karena kompetisi menggunakan sistem Gugur Tunggal (Knockout). Silakan buka halaman <b>Bagan Knockout</b> atau klik <b>🏆 Sistem Liga</b> di atas untuk kembali ke mode grup.</p>
         <button class="btn btn-primary btn-sm" data-nav="adminKnockout">🏆 Buka Bagan Knockout</button>
-      </div></div>`;
+      </div>
+    </div>`;
   }
+
   const groups = DB.groups;
   const assigned = new Set();
   groups.forEach(g => g.teamIds.forEach(id => assigned.add(id)));
@@ -2669,14 +2682,7 @@ function viewAdminGroups() {
   return `<div class="container">
     ${embedBannerHTML()}
     ${adminNav('adminGroups')}${flashHTML()}
-    <div class="card" style="border:2px solid #6366f1;">
-      <h3 style="font-size:16px;margin-bottom:6px">⚙️ Sistem Kompetisi</h3>
-      <p class="muted" style="margin-bottom:10px">Pilih sistem kompetisi liga futsal. Jika memilih <b>Knockout Penuh</b>, menu Pembagian Grup akan dinonaktifkan dan langsung diarahkan ke Bagan Knockout.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn ${DB.competitionMode === 'league' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeLeague">🏆 Sistem Liga (Grup + Knockout)</button>
-        <button class="btn ${DB.competitionMode === 'knockout' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeKnockout">⚔️ Knockout Penuh (Gugur Tunggal)</button>
-      </div>
-    </div>
+    ${modeSelectorHTML}
     <div class="card">
       <div class="topbar" style="margin-bottom:8px">
         <div><h3 style="font-size:16px;margin-bottom:4px">Jumlah Grup</h3>
@@ -2686,27 +2692,6 @@ function viewAdminGroups() {
       <div class="group-control">${countBtns}</div>
       <div class="muted mt-2">Total tim: <strong>${DB.teams.length}</strong> · Sudah masuk grup: <strong>${totalAssigned}</strong> · Belum: <strong>${DB.teams.length - totalAssigned}</strong></div>
     </div>${groupsHTML}${modalHTML}</div>`;
-}
-function groupAddModalHTML() {
-  const g = DB.groups.find(x => x.id === state.groupAddGroupId);
-  if (!g) return '';
-  const assigned = new Set();
-  DB.groups.forEach(gr => gr.teamIds.forEach(id => assigned.add(id)));
-  const avail = DB.teams.filter(t => !assigned.has(t.id));
-  let listHTML;
-  if (avail.length === 0) listHTML = `<div class="empty">${DB.teams.length === 0 ? 'Belum ada tim.' : 'Semua tim sudah masuk grup.'}</div>`;
-  else {
-    listHTML = avail.map(t => `<div class="team-row"><div style="display:flex;align-items:center;gap:10px">
-      ${teamBadgeHTML(t, 24)}
-      <div><strong>${esc(t.name)}</strong><div class="muted">${esc(t.officialName)} · ${esc(t.className)}</div></div></div>
-      <button class="btn btn-primary btn-sm" data-add-to-group="${g.id}|${t.id}">Tambah</button></div>`).join('');
-  }
-  return `<div class="modal-overlay" id="groupAddModal"><div class="card modal-card">
-    <h3 style="margin-bottom:4px">Tambah Team ke ${esc(g.name)}</h3>
-    <p class="muted" style="margin-bottom:14px">Tim yang sudah di grup lain tidak ditampilkan.</p>
-    ${listHTML}
-    <button class="btn btn-secondary btn-block mt-3" id="btnCloseGroupModal">Tutup</button>
-  </div></div>`;
 }
 
 /* ---------- BAGAN KNOCKOUT PAGE (NEW) ---------- */
