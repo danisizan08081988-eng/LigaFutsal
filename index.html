@@ -253,10 +253,10 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .ai-input-row button { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; background: #6366f1; color: #fff; font-weight: 700; font-size: 13px; }
 
 /* Knockout Bracket Styles */
-.ko-bracket-wrap { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 10px; }
-.ko-round-col { min-width: 230px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.ko-bracket-wrap { display: flex; gap: 12px; overflow-x: auto; padding: 10px 0; align-items: center; }
+.ko-round-col { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
 .ko-round-title { background: #1e293b; color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: .5px; }
-.ko-match-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.ko-match-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .ko-match-box.final { border-color: #f59e0b; background: #fffbeb; }
 .ko-slot-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; font-size: 12px; }
 .ko-slot-row.winner { background: #dcfce7; border-color: #86efac; font-weight: 700; }
@@ -507,7 +507,9 @@ function migrate(db) {
     if (m.scoringBoard === undefined) m.scoringBoard = '';
     if (m.homePen === undefined) m.homePen = null;
     if (m.awayPen === undefined) m.awayPen = null;
+    if (m.koOrder === undefined) m.koOrder = null;
     if (m.winnerTeamId === undefined) m.winnerTeamId = null;
+    if (m.koOrder === undefined) m.koOrder = null;
     return m;
   });
   if (!db.finance) db.finance = { openingBalance: 0, manualTransactions: [] };
@@ -1130,6 +1132,7 @@ function buildKnockoutStructure(bracketSize, chosenSize) {
         koMatchIndex: i,
         koTotalRounds: totalRounds,
         koBracketSize: N,
+        koOrder: null, // <--- urutan Match Ke (1..dst)
         homeTeamId: null,
         awayTeamId: null,
         homePen: null,
@@ -1143,7 +1146,6 @@ function buildKnockoutStructure(bracketSize, chosenSize) {
     }
     matchesByRound.push(arr);
   }
-  // Link next match
   for (let r = 0; r < totalRounds - 1; r++) {
     matchesByRound[r].forEach((m, i) => {
       const next = matchesByRound[r + 1][Math.floor(i / 2)];
@@ -1157,16 +1159,14 @@ function buildKnockoutStructure(bracketSize, chosenSize) {
   DB.knockout.size = chosenSize;
   DB.knockout.championTeamId = null;
   DB.knockout.slots = new Array(N).fill(null);
-  // If chosenSize < N, mark extra slots as BYE
   const byeCount = N - chosenSize;
   const byePositions = [];
-  // Place byes so they don't collide (one per Round 1 match if possible)
   for (let i = 0; i < N / 2 && byePositions.length < byeCount; i++) {
-    byePositions.push(i * 2 + 1); // away slot of each round 1 match
+    byePositions.push(i * 2 + 1);
   }
   byePositions.forEach(pos => { DB.knockout.slots[pos] = 'BYE'; });
   saveDB();
-}
+}}
 function getKoFirstRoundMatches() {
   return DB.matches.filter(m => m.phase === 'knockout' && m.koRound === 1)
     .sort((a, b) => a.koMatchIndex - b.koMatchIndex);
@@ -1836,35 +1836,13 @@ function printKnockoutBracket(landscape) {
   if (koMatches.length === 0) { toast('Belum ada bagan knockout.', 'info'); return; }
   const totalRounds = Math.log2(DB.knockout.bracketSize);
   let html = printHeaderHTML(`BAGAN KNOCKOUT — ${DB.settings.leagueName}`, 'BAGAN KNOCKOUT');
-  html += `<div style="white-space:nowrap; overflow-x:auto;">`;
-  for (let r = 1; r <= totalRounds; r++) {
-    const roundMatches = koMatches.filter(m => m.koRound === r).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
-    const rName = roundMatches[0]?.koRoundName || koRoundName(r - 1, totalRounds, DB.knockout.bracketSize);
-    html += `<div class="ko-print-col">
-      <div class="ko-print-title">${esc(rName)}</div>`;
-    roundMatches.forEach(m => {
-      const h = DB.teams.find(t => t.id === m.homeTeamId);
-      const a = DB.teams.find(t => t.id === m.awayTeamId);
-      const hName = m.homeTeamId === 'BYE' ? 'BYE' : (h?.name || '-');
-      const aName = m.awayTeamId === 'BYE' ? 'BYE' : (a?.name || '-');
-      const { home: hs, away: as } = matchScore(m);
-      const sc = isMatchPlayed(m) ? `${hs} - ${as}` : 'vs';
-      html += `<div class="ko-print-match">
-        <div><b>${esc(hName)}</b> ${m.winnerTeamId === m.homeTeamId ? '✓' : ''}</div>
-        <div style="text-align:center;font-weight:bold;color:#1d4ed8;margin:2px 0">${sc}</div>
-        <div><b>${esc(aName)}</b> ${m.winnerTeamId === m.awayTeamId ? '✓' : ''}</div>
-      </div>`;
-    });
-    html += `</div>`;
-  }
-  html += `</div>`;
+  html += `<div style="white-space:nowrap; overflow-x:auto; padding:6px 0;">${renderKnockoutBracketMirror(true)}</div>`;
   if (DB.knockout.championTeamId) {
     const champ = DB.teams.find(t => t.id === DB.knockout.championTeamId);
     html += `<div style="margin-top:12px;text-align:center;font-size:14px;font-weight:800;color:#b45309">🏆 JUARA: ${esc(champ?.name || '-')}</div>`;
   }
   printHTMLViaIframe('Bagan Knockout', html, landscape);
 }
-
 /* ==================== AI GEMINI ASSISTANT (FIXED) ==================== */
 function getGeminiKey() { return (DB.settings.geminiApiKey || DEFAULT_GEMINI_KEY || '').trim(); }
 function buildLeagueContext() {
@@ -2018,6 +1996,9 @@ function sortedAllMatches() {
     const phaseB = b.phase === 'knockout' ? 2 : 1;
     if (phaseA !== phaseB) return phaseA - phaseB;
     if (a.phase === 'knockout') {
+      const oa = (a.koOrder !== null && a.koOrder !== undefined) ? Number(a.koOrder) : 9999;
+      const ob = (b.koOrder !== null && b.koOrder !== undefined) ? Number(b.koOrder) : 9999;
+      if (oa !== ob) return oa - ob;
       if ((a.koRound || 0) !== (b.koRound || 0)) return (a.koRound || 0) - (b.koRound || 0);
       if ((a.koMatchIndex || 0) !== (b.koMatchIndex || 0)) return (a.koMatchIndex || 0) - (b.koMatchIndex || 0);
     }
@@ -2695,6 +2676,115 @@ function viewAdminGroups() {
 }
 
 /* ---------- BAGAN KNOCKOUT PAGE (NEW) ---------- */
+function renderKnockoutBracketMirror(isPrint) {
+  const ko = DB.knockout;
+  const koMatches = DB.matches.filter(m => m.phase === 'knockout');
+  if (!koMatches.length) return '';
+  const totalRounds = Math.log2(ko.bracketSize);
+  const N = ko.bracketSize;
+
+  const getMatchBox = (m, isFinal) => {
+    const h = DB.teams.find(t => t.id === m.homeTeamId);
+    const a = DB.teams.find(t => t.id === m.awayTeamId);
+    const hLabel = m.homeTeamId === 'BYE' ? 'BYE' : (h?.name || '-');
+    const aLabel = m.awayTeamId === 'BYE' ? 'BYE' : (a?.name || '-');
+    const { home: hs, away: as } = matchScore(m);
+    const played = isMatchPlayed(m);
+
+    // Dropdown Match Ke
+    const orderOpts = `<option value="">Match Ke</option>` +
+      Array.from({length: 64}, (_, i) => i + 1).map(n =>
+        `<option value="${n}" ${Number(m.koOrder) === n ? 'selected' : ''}>${n}</option>`
+      ).join('');
+    const orderSelect = isPrint
+      ? `<div style="font-size:9px;text-align:center;margin-bottom:3px;color:#475569">Match ke-${m.koOrder ?? '-'}</div>`
+      : `<div style="margin-bottom:4px"><select class="ko-slot-select" data-ko-order="${m.id}">${orderOpts}</select></div>`;
+
+    // Manual dropdown untuk ronde 1
+    let homeSlotHTML = '', awaySlotHTML = '';
+    if (m.koRound === 1 && ko.placementMode === 'manual' && !isPrint) {
+      const slots = ko.slots || [];
+      const hSlotIdx = m.koMatchIndex * 2;
+      const aSlotIdx = m.koMatchIndex * 2 + 1;
+      const makeSelect = (slotIdx, currentVal) => {
+        let opts = `<option value="">-- Pilih Tim --</option><option value="BYE" ${currentVal === 'BYE' ? 'selected' : ''}>BYE (Lolos Otomatis)</option>`;
+        const usedOther = new Set(slots.filter((x, i) => i !== slotIdx && x && x !== 'BYE'));
+        DB.teams.forEach(t => {
+          if (usedOther.has(t.id)) return;
+          opts += `<option value="${t.id}" ${currentVal === t.id ? 'selected' : ''}>${esc(t.name)}</option>`;
+        });
+        return `<select class="ko-slot-select" data-ko-slot="${slotIdx}">${opts}</select>`;
+      };
+      homeSlotHTML = makeSelect(hSlotIdx, slots[hSlotIdx]);
+      awaySlotHTML = makeSelect(aSlotIdx, slots[aSlotIdx]);
+    } else {
+      homeSlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.homeTeamId ? 'winner' : ''} ${m.homeTeamId === 'BYE' ? 'bye' : ''}"><span>${esc(hLabel)}</span>${m.winnerTeamId === m.homeTeamId ? '<span>✓</span>' : ''}</div>`;
+      awaySlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.awayTeamId ? 'winner' : ''} ${m.awayTeamId === 'BYE' ? 'bye' : ''}"><span>${esc(aLabel)}</span>${m.winnerTeamId === m.awayTeamId ? '<span>✓</span>' : ''}</div>`;
+    }
+
+    let scoreInfo = '';
+    if (m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') {
+      if (isPrint) {
+        scoreInfo = `<div style="font-size:10px;text-align:center;font-weight:bold;margin-top:3px">${played ? `${hs} - ${as}` : 'vs'}</div>`;
+      } else {
+        scoreInfo = `<div class="ko-meta-row">
+          <span>Skor: <b>${played ? `${hs}-${as}` : '-'}</b>${m.homePen !== null && m.awayPen !== null ? ` (Pen ${m.homePen}-${m.awayPen})` : ''}</span>
+          <button class="btn btn-primary btn-xs" data-live-match="${m.id}">⚡ Kelola</button>
+        </div>`;
+      }
+    } else if (isPrint) {
+      scoreInfo = `<div style="font-size:9px;text-align:center;color:#64748b">BYE</div>`;
+    } else {
+      scoreInfo = `<div class="ko-meta-row"><span>BYE / Lolos Otomatis</span></div>`;
+    }
+
+    return `<div class="ko-match-box ${isFinal ? 'final' : ''}">
+      ${orderSelect}
+      ${homeSlotHTML}${awaySlotHTML}
+      ${scoreInfo}
+    </div>`;
+  };
+
+  // Bangun kolom kiri (ronde 1 s/d semifinal kiri) dan kanan (cermin)
+  const leftCols = [];
+  for (let r = 1; r < totalRounds; r++) {
+    const rMatches = koMatches.filter(m => m.koRound === r).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
+    const half = Math.ceil(rMatches.length / 2);
+    const leftPart = rMatches.slice(0, half);
+    const rName = leftPart[0]?.koRoundName || koRoundName(r - 1, totalRounds, N);
+    leftCols.push(`<div class="ko-round-col" style="min-width:${isPrint ? '150px' : '210px'}">
+      <div class="ko-round-title">${esc(rName)}</div>
+      ${leftPart.map(m => getMatchBox(m, false)).join('')}
+    </div>`);
+  }
+
+  const rightCols = [];
+  for (let r = totalRounds - 1; r >= 1; r--) {
+    const rMatches = koMatches.filter(m => m.koRound === r).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
+    const half = Math.ceil(rMatches.length / 2);
+    const rightPart = rMatches.slice(half);
+    const rName = rightPart[0]?.koRoundName || koRoundName(r - 1, totalRounds, N);
+    rightCols.push(`<div class="ko-round-col" style="min-width:${isPrint ? '150px' : '210px'}">
+      <div class="ko-round-title">${esc(rName)}</div>
+      ${rightPart.map(m => getMatchBox(m, false)).join('')}
+    </div>`);
+  }
+
+  const finalMatch = koMatches.find(m => m.koRound === totalRounds);
+  const finalBox = finalMatch ? getMatchBox(finalMatch, true) : '';
+  const centerCol = `<div class="ko-round-col" style="min-width:${isPrint ? '170px' : '230px'};justify-content:center;align-items:center;display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:34px">🏆</div>
+    <div class="ko-round-title" style="width:100%">FINAL</div>
+    ${finalBox}
+  </div>`;
+
+  return `<div class="ko-bracket-wrap" style="align-items:center; ${isPrint ? 'gap:6px;' : ''}">
+    ${leftCols.join('')}
+    ${centerCol}
+    ${rightCols.join('')}
+  </div>`;
+}
+
 function viewAdminKnockout() {
   const ko = DB.knockout || { enabled: false, size: 8, bracketSize: 8, placementMode: 'auto', qualifiersMode: 'top2', slots: [], championTeamId: null };
   const isLeagueMode = DB.competitionMode === 'league';
@@ -2735,70 +2825,6 @@ function viewAdminKnockout() {
 
   let bracketHTML = '';
   if (hasBracket) {
-    const totalRounds = Math.log2(ko.bracketSize);
-    let roundsCols = '';
-    for (let r = 1; r <= totalRounds; r++) {
-      const rMatches = koMatches.filter(m => m.koRound === r).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
-      const rName = rMatches[0]?.koRoundName || koRoundName(r - 1, totalRounds, ko.bracketSize);
-      let matchBoxes = '';
-      rMatches.forEach(m => {
-        const h = DB.teams.find(t => t.id === m.homeTeamId);
-        const a = DB.teams.find(t => t.id === m.awayTeamId);
-        const hLabel = m.homeTeamId === 'BYE' ? 'BYE' : (h?.name || '-');
-        const aLabel = m.awayTeamId === 'BYE' ? 'BYE' : (a?.name || '-');
-        const { home: hs, away: as } = matchScore(m);
-        const played = isMatchPlayed(m);
-        const isFinal = r === totalRounds;
-
-        // If manual placement and round 1, allow dropdown
-        let homeSlotHTML = '', awaySlotHTML = '';
-        if (r === 1 && ko.placementMode === 'manual') {
-          const slots = ko.slots || [];
-          const hSlotIdx = m.koMatchIndex * 2;
-          const aSlotIdx = m.koMatchIndex * 2 + 1;
-          const usedTeams = new Set(slots.filter(x => x && x !== 'BYE'));
-          const availForSlot = DB.teams.filter(t => !usedTeams.has(t.id) || slots[hSlotIdx] === t.id || slots[aSlotIdx] === t.id);
-          const makeSelect = (slotIdx, currentVal) => {
-            let opts = `<option value="">-- Pilih Tim --</option><option value="BYE" ${currentVal === 'BYE' ? 'selected' : ''}>BYE (Lolos Otomatis)</option>`;
-            const usedOther = new Set(slots.filter((x, i) => i !== slotIdx && x && x !== 'BYE'));
-            DB.teams.forEach(t => {
-              if (usedOther.has(t.id)) return; // anti-duplicate
-              opts += `<option value="${t.id}" ${currentVal === t.id ? 'selected' : ''}>${esc(t.name)}</option>`;
-            });
-            return `<select class="ko-slot-select" data-ko-slot="${slotIdx}">${opts}</select>`;
-          };
-          homeSlotHTML = makeSelect(hSlotIdx, slots[hSlotIdx]);
-          awaySlotHTML = makeSelect(aSlotIdx, slots[aSlotIdx]);
-        } else {
-          homeSlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.homeTeamId ? 'winner' : ''} ${m.homeTeamId === 'BYE' ? 'bye' : ''}">
-            <span>${esc(hLabel)}</span>${m.winnerTeamId === m.homeTeamId ? '<span>✓</span>' : ''}</div>`;
-          awaySlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.awayTeamId ? 'winner' : ''} ${m.awayTeamId === 'BYE' ? 'bye' : ''}">
-            <span>${esc(aLabel)}</span>${m.winnerTeamId === m.awayTeamId ? '<span>✓</span>' : ''}</div>`;
-        }
-
-        // Penalty / Score display & Live Kelola button
-        let scoreInfo = '';
-        if (m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') {
-          const canManage = m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE';
-          scoreInfo = `<div class="ko-meta-row">
-            <span>Skor: <b>${played ? `${hs}-${as}` : '-'}</b>${m.homePen !== null && m.awayPen !== null ? ` (Pen ${m.homePen}-${m.awayPen})` : ''}</span>
-            ${canManage ? `<button class="btn btn-primary btn-xs" data-live-match="${m.id}">⚡ Kelola</button>` : ''}
-          </div>`;
-        } else {
-          scoreInfo = `<div class="ko-meta-row"><span>BYE / Lolos Otomatis</span></div>`;
-        }
-
-        matchBoxes += `<div class="ko-match-box ${isFinal ? 'final' : ''}">
-          ${homeSlotHTML}${awaySlotHTML}
-          ${scoreInfo}
-        </div>`;
-      });
-      roundsCols += `<div class="ko-round-col">
-        <div class="ko-round-title">${esc(rName)}</div>
-        ${matchBoxes}
-      </div>`;
-    }
-
     const champTeam = DB.teams.find(t => t.id === ko.championTeamId);
     bracketHTML = `<div class="card">
       <div class="topbar" style="margin-bottom:10px">
@@ -2811,42 +2837,51 @@ function viewAdminKnockout() {
         </div>
       </div>
       ${champTeam ? `<div class="alert alert-success" style="text-align:center;font-size:15px;font-weight:800">🏆 JUARA KNOCKOUT: ${esc(champTeam.name)}</div>` : ''}
-      <div class="ko-bracket-wrap">${roundsCols}</div>
+      ${renderKnockoutBracketMirror(false)}
     </div>`;
   }
 
-  // Also list knockout matches with schedule fields (date, time, wasit, board)
   let koScheduleHTML = '';
   if (hasBracket) {
     const refs = DB.settings.referees || [], boards = DB.settings.scoringBoards || [];
+    const sortedKo = [...koMatches].sort((a, b) => {
+      const oa = (a.koOrder !== null && a.koOrder !== undefined) ? Number(a.koOrder) : 9999;
+      const ob = (b.koOrder !== null && b.koOrder !== undefined) ? Number(b.koOrder) : 9999;
+      if (oa !== ob) return oa - ob;
+      if ((a.koRound || 0) !== (b.koRound || 0)) return (a.koRound || 0) - (b.koRound || 0);
+      return (a.koMatchIndex || 0) - (b.koMatchIndex || 0);
+    });
+    const orderOptsFor = (m) => `<option value="">--</option>` +
+      Array.from({length: 64}, (_, i) => i + 1).map(n =>
+        `<option value="${n}" ${Number(m.koOrder) === n ? 'selected' : ''}>Match ${n}</option>`
+      ).join('');
+
     koScheduleHTML = `<div class="card">
       <h3 style="font-size:16px;margin-bottom:8px">Jadwal & Pengaturan Pertandingan Knockout</h3>
+      <p class="muted" style="margin-bottom:8px">Urutan tabel otomatis mengikuti <b>Match Ke</b> yang dipilih di bagan atas.</p>
       <div class="schedule-scroll"><table class="schedule-table">
         <thead><tr>
-          <th>Babak</th><th>Partai</th><th>Tanggal</th><th>Waktu</th>
+          <th>Match Ke</th><th>Babak</th><th>Tanggal</th><th>Waktu</th>
           <th>Team 1</th><th>VS</th><th>Team 2</th>
           <th>Skor</th><th>Penalti (H-A)</th>
           <th class="wasit">Wasit 1</th><th class="wasit">Wasit 2</th>
           <th class="board">Board</th><th>Aksi</th>
         </tr></thead><tbody>
-        ${koMatches.sort((a, b) => a.koRound - b.koRound || a.koMatchIndex - b.koMatchIndex).map(m => {
+        ${sortedKo.map(m => {
           const h = DB.teams.find(t => t.id === m.homeTeamId);
           const a = DB.teams.find(t => t.id === m.awayTeamId);
           const { home: hs, away: as } = matchScore(m);
           const canPlay = m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE';
           return `<tr>
+            <td><select data-ko-order-table="${m.id}">${orderOptsFor(m)}</select></td>
             <td>${esc(m.koRoundName)}</td>
-            <td>${m.koMatchIndex + 1}</td>
             <td><input type="date" data-ko-field="date" data-match-id="${m.id}" value="${esc(m.date)}"></td>
             <td><input type="time" data-ko-field="time" data-match-id="${m.id}" value="${esc(m.time)}"></td>
             <td class="team-cell">${esc(h?.name || (m.homeTeamId === 'BYE' ? 'BYE' : '-'))}</td>
             <td>VS</td>
             <td class="team-cell">${esc(a?.name || (m.awayTeamId === 'BYE' ? 'BYE' : '-'))}</td>
             <td><b>${isMatchPlayed(m) ? `${hs} - ${as}` : '-'}</b></td>
-            <td>
-              ${canPlay ? `<input type="number" min="0" data-ko-pen="home" data-match-id="${m.id}" value="${m.homePen ?? ''}" placeholder="H" style="width:42px"> -
-              <input type="number" min="0" data-ko-pen="away" data-match-id="${m.id}" value="${m.awayPen ?? ''}" placeholder="A" style="width:42px">` : '-'}
-            </td>
+            <td>${canPlay ? `<input type="number" min="0" data-ko-pen="home" data-match-id="${m.id}" value="${m.homePen ?? ''}" placeholder="H" style="width:42px"> - <input type="number" min="0" data-ko-pen="away" data-match-id="${m.id}" value="${m.awayPen ?? ''}" placeholder="A" style="width:42px">` : '-'}</td>
             <td><select data-ko-field="referee1" data-match-id="${m.id}">${selectOptionsHTML(refs, m.referee1, '-- Wasit 1 --')}</select></td>
             <td><select data-ko-field="referee2" data-match-id="${m.id}">${selectOptionsHTML(refs, m.referee2, '-- Wasit 2 --')}</select></td>
             <td><select data-ko-field="scoringBoard" data-match-id="${m.id}">${selectOptionsHTML(boards, m.scoringBoard, '-- Board --')}</select></td>
@@ -2866,7 +2901,7 @@ function viewAdminKnockout() {
     ${state.liveMatchId ? liveConsoleHTML() : ''}
   </div>`;
 }
-function selectOptionsHTML(list, selectedVal, placeholder) {
+  function selectOptionsHTML(list, selectedVal, placeholder) {
   let h = '';
   if (placeholder) h += `<option value="">${esc(placeholder)}</option>`;
   const sel = String(selectedVal || '');
@@ -4361,26 +4396,24 @@ function bindEvents() {
   if (btnPrintKoPortrait) btnPrintKoPortrait.onclick = () => printKnockoutBracket(false);
   const btnPrintKoLandscape = document.getElementById('btnPrintKoLandscape');
   if (btnPrintKoLandscape) btnPrintKoLandscape.onclick = () => printKnockoutBracket(true);
-  document.querySelectorAll('[data-ko-field]').forEach(inp => {
-    inp.onchange = () => {
-      const m = DB.matches.find(x => x.id === inp.dataset.matchId);
+  document.querySelectorAll('[data-ko-order]').forEach(sel => {
+    sel.onchange = () => {
+      const m = DB.matches.find(x => x.id === sel.dataset.koOrder);
       if (!m) return;
-      m[inp.dataset.koField] = inp.value;
-      saveDB(); render();
+      const val = sel.value.trim();
+      m.koOrder = val === '' ? null : parseInt(val, 10);
+      saveDB();
+      render();
     };
   });
-  document.querySelectorAll('[data-ko-pen]').forEach(inp => {
-    inp.onchange = () => {
-      const m = DB.matches.find(x => x.id === inp.dataset.matchId);
+  document.querySelectorAll('[data-ko-order-table]').forEach(sel => {
+    sel.onchange = () => {
+      const m = DB.matches.find(x => x.id === sel.dataset.koOrderTable);
       if (!m) return;
-      const side = inp.dataset.koPen;
-      const val = inp.value.trim();
-      m[side + 'Pen'] = val === '' ? null : parseInt(val, 10);
-      if (m.homePen !== null && m.awayPen !== null && m.homePen !== m.awayPen) {
-        m.winnerTeamId = m.homePen > m.awayPen ? m.homeTeamId : m.awayTeamId;
-      }
-      propagateKnockoutAdvances();
-      saveDB(); render();
+      const val = sel.value.trim();
+      m.koOrder = val === '' ? null : parseInt(val, 10);
+      saveDB();
+      render();
     };
   });
   const btnSaveKoWinner = document.getElementById('btnSaveKoWinner');
