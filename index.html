@@ -1186,19 +1186,7 @@ function buildKnockoutStructure(bracketSize, chosenSize) {
   DB.knockout.slots = new Array(N).fill(null);
   saveDB();
 }
-function initKnockoutBracket(size, placementMode, qualifiersMode) {
-  const N = powerOfTwoBracket(size);
-  buildKnockoutStructure(N, size);
-  DB.knockout.placementMode = placementMode || 'auto';
-  if (qualifiersMode) DB.knockout.qualifiersMode = qualifiersMode;
-  if (DB.knockout.placementMode === 'auto') {
-    autoPlaceKnockoutTeams(false);
-  } else {
-    syncKoFirstRoundFromSlots();
-  }
-  saveDB();
-}
-  function getKoFirstRoundMatches() {
+function getKoFirstRoundMatches() {
   return DB.matches.filter(m => m.phase === 'knockout' && m.koRound === 1)
     .sort((a, b) => a.koMatchIndex - b.koMatchIndex);
 }
@@ -1225,66 +1213,54 @@ function propagateKnockoutAdvances() {
       m.winnerTeamId = m.homeTeamId;
     } else if (m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') {
       const { home: hs, away: as } = matchScore(m);
-      if (m.winnerTeamId && isMatchPlayed(m)) {
-        if (m.winnerTeamId !== m.homeTeamId && m.winnerTeamId !== m.awayTeamId) m.winnerTeamId = null;
+      if (m.winnerTeamId && m.winnerTeamId !== m.homeTeamId && m.winnerTeamId !== m.awayTeamId) {
+        m.winnerTeamId = null;
       }
-      if (!m.winnerTeamId && isMatchPlayed(m)) {
+      if (isMatchPlayed(m)) {
         if (hs > as) m.winnerTeamId = m.homeTeamId;
         else if (as > hs) m.winnerTeamId = m.awayTeamId;
         else if (m.homePen !== null && m.awayPen !== null && m.homePen !== m.awayPen) {
           m.winnerTeamId = m.homePen > m.awayPen ? m.homeTeamId : m.awayTeamId;
+        } else if (!m.winnerTeamId) {
+          m.winnerTeamId = null;
         }
+      } else {
+        m.winnerTeamId = null;
       }
     } else {
-      if (m.homeTeamId === 'BYE' && m.awayTeamId === 'BYE') m.winnerTeamId = null;
-      else if (!m.homeTeamId || !m.awayTeamId) {
-        if (m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') m.winnerTeamId = null;
-      }
+      m.winnerTeamId = null;
     }
-    if (m.koNextMatchId && m.winnerTeamId) {
+    if (m.koNextMatchId) {
       const next = matchMap[m.koNextMatchId];
       if (next) {
-        if (m.koNextSlot === 'home') next.homeTeamId = m.winnerTeamId;
-        else if (m.koNextSlot === 'away') next.awayTeamId = m.winnerTeamId;
+        if (m.koNextSlot === 'home') next.homeTeamId = m.winnerTeamId || null;
+        else if (m.koNextSlot === 'away') next.awayTeamId = m.winnerTeamId || null;
       }
     }
   }
   const finalMatch = koMatches.find(m => m.koRound === m.koTotalRounds);
   DB.knockout.championTeamId = finalMatch ? finalMatch.winnerTeamId : null;
 }
-function autoPlaceKnockoutTeams() {
+function autoPlaceKnockoutTeams(shuffle) {
   const ko = DB.knockout;
   const N = ko.bracketSize;
   const chosen = ko.size;
-  let teamsToPlace = [];
-  if (DB.competitionMode === 'knockout') {
-    teamsToPlace = DB.teams.map(t => t.id);
-    if (teamsToPlace.length > chosen) teamsToPlace = teamsToPlace.slice(0, chosen);
-  } else {
-    const qualifiersMode = ko.qualifiersMode || 'top2';
-    const groupQuals = [];
-    DB.groups.forEach(g => {
-      const st = calculateStandings(g);
-      const take = qualifiersMode === 'top1' ? 1 : (qualifiersMode === 'top2' ? 2 : 4);
-      st.slice(0, take).forEach((s, idx) => groupQuals.push({ teamId: s.teamId, rank: idx + 1, group: g.name }));
-    });
-    teamsToPlace = groupQuals.slice(0, chosen).map(x => x.teamId);
+  const pool = getKnockoutPool();
+  let teams = pool.slice(0, chosen);
+  if (shuffle) teams = [...teams].sort(() => Math.random() - 0.5);
+  const matchCount = N / 2;
+  const slots = new Array(N).fill('BYE');
+  let ti = 0;
+  for (let i = 0; i < matchCount && ti < teams.length; i++) {
+    slots[i * 2] = teams[ti++].id;
   }
-  const filled = new Array(N).fill(null);
-  const r1Pairs = [];
-  for (let i = 0; i < N / 2; i++) r1Pairs.push([i * 2, i * 2 + 1]);
-  let byesLeft = N - chosen;
-  for (const pair of r1Pairs) {
-    if (byesLeft > 0) { filled[pair[1]] = 'BYE'; byesLeft--; }
+  for (let i = 0; i < matchCount && ti < teams.length; i++) {
+    slots[i * 2 + 1] = teams[ti++].id;
   }
-  const nullPositions = [];
-  for (let i = 0; i < N; i++) if (filled[i] === null) nullPositions.push(i);
-  let teamIdx = 0;
-  for (let i = 0; i < nullPositions.length && teamIdx < teamsToPlace.length; i++) {
-    filled[nullPositions[i]] = teamsToPlace[teamIdx++];
+  for (let i = 0; i < N && ti < teams.length; i++) {
+    if (slots[i] === 'BYE') slots[i] = teams[ti++].id;
   }
-  for (let i = 0; i < N; i++) if (!filled[i]) filled[i] = 'BYE';
-  ko.slots = filled;
+  ko.slots = slots;
   syncKoFirstRoundFromSlots();
 }
 function initKnockoutBracket(size, placementMode, qualifiersMode) {
@@ -1292,8 +1268,11 @@ function initKnockoutBracket(size, placementMode, qualifiersMode) {
   buildKnockoutStructure(N, size);
   DB.knockout.placementMode = placementMode || 'auto';
   if (qualifiersMode) DB.knockout.qualifiersMode = qualifiersMode;
-  if (DB.knockout.placementMode === 'auto') autoPlaceKnockoutTeams();
-  else syncKoFirstRoundFromSlots();
+  if (DB.knockout.placementMode === 'auto') {
+    autoPlaceKnockoutTeams(false);
+  } else {
+    syncKoFirstRoundFromSlots();
+  }
   saveDB();
 }
 
