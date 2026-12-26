@@ -251,36 +251,19 @@ hr.sep { border: none; border-top: 1px solid #eee; margin: 18px 0; }
 .ai-input-row input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; font-family: inherit; }
 .ai-input-row button { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; background: #6366f1; color: #fff; font-weight: 700; font-size: 13px; }
 
-/* Knockout Bracket Styles (Mirror & Pool) */
-.setup-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 8px; }
-.pool-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.pool-item { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
-  border-radius: 999px; font-size: 11px; font-weight: 600; border: 1.5px solid #cbd5e1;
-  background: #fff; color: #334155; }
-.pool-item.used { opacity: .4; text-decoration: line-through; border-style: dashed; }
-.pool-item .seed { background: #6366f1; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 9px; }
-.ko-bracket-wrap { display: flex; gap: 10px; overflow-x: auto; padding: 12px 0; align-items: center; }
-.ko-round-col { flex: 1 1 0; min-width: 170px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
-.ko-round-title { background: #1e293b; color: #fff; padding: 5px 8px; border-radius: 8px;
-  font-size: 11px; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: .5px; }
-.ko-match-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 7px;
-  display: flex; flex-direction: column; gap: 5px; }
+/* Knockout Bracket Styles (Mirror) */
+.ko-bracket-wrap { display: flex; gap: 12px; overflow-x: auto; padding: 10px 0; align-items: center; }
+.ko-round-col { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.ko-round-title { background: #1e293b; color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: .5px; }
+.ko-match-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .ko-match-box.final { border-color: #f59e0b; background: #fffbeb; }
-.ko-slot-row { display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px;
-  font-size: 11px; min-height: 28px; }
-.ko-slot-row.winner { background: #dcfce7; border-color: #86efac; font-weight: 700; color: #166534; }
+.ko-slot-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+.ko-slot-row.winner { background: #dcfce7; border-color: #86efac; font-weight: 700; }
 .ko-slot-row.bye { background: #f1f5f9; color: #94a3b8; font-style: italic; }
-.ko-slot-row.empty { color: #94a3b8; font-weight: 400; }
-.ko-slot-select { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px;
-  font-size: 11px; font-family: inherit; background: #fff; font-weight: 600; }
-.ko-slot-select:focus { outline: none; border-color: var(--c1); }
-.ko-meta-row { display: flex; justify-content: space-between; align-items: center;
-  font-size: 10px; color: #64748b; margin-top: 2px; gap: 4px; }
-.ko-match-label { font-size: 9px; color: #64748b; font-weight: 700; text-align: center; }
-.suspended-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
-  background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; margin-bottom: 6px;
-  font-size: 12px; color: #9f1239; }</style>
+.ko-slot-select { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-family: inherit; background: #fff; }
+.ko-meta-row { display: flex; justify-content: space-between; font-size: 10px; color: #64748b; margin-top: 2px; }
+.suspended-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; margin-bottom: 6px; font-size: 12px; color: #9f1239; }
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -721,26 +704,18 @@ function canAccessView(view) {
   if (state.role === 'admin') {
     const acc = getCurrentAdminAccount();
     if (!acc) return false;
-    if (!acc.isSuper && !(acc.views || []).includes(view)) return false;
-    if (DB.competitionMode === 'league') {
-      if (view === 'adminKnockout') return false;
-    } else {
-      if (['adminGroups', 'adminSchedule', 'adminStandings'].includes(view)) return false;
-    }
-    return true;
+    if (acc.isSuper) return true;
+    if (view === 'adminGroups' && DB.competitionMode === 'knockout') return false;
+    return (acc.views || []).includes(view);
   }
   return false;
 }
 function getFirstAllowedView(acc) {
   if (!acc) return null;
-  if (acc.isSuper) {
-    if (DB.competitionMode === 'knockout') return 'adminKnockout';
-    return 'admin';
-  }
-  const order = ['admin','adminTeams','adminGroups','adminKnockout','adminSchedule','adminToday','adminStandings','adminTopScorers','adminPayments','adminCardRecap','adminFinance','settings'];
+  if (acc.isSuper) return 'admin';
+  const order = ['admin','adminTeams','adminKnockout','adminGroups','adminSchedule','adminToday','adminStandings','adminTopScorers','adminPayments','adminCardRecap','adminFinance','settings'];
   for (const v of order) {
-    if (DB.competitionMode === 'league' && v === 'adminKnockout') continue;
-    if (DB.competitionMode === 'knockout' && ['adminGroups','adminSchedule','adminStandings'].includes(v)) continue;
+    if (v === 'adminGroups' && DB.competitionMode === 'knockout') continue;
     if ((acc.views || []).includes(v)) return v;
   }
   return 'admin';
@@ -1101,48 +1076,18 @@ function powerOfTwoBracket(size) {
   if (size <= 4) return 4;
   if (size <= 8) return 8;
   if (size <= 16) return 16;
-  return 32; // max 30 tim -> 32
+  if (size <= 32) return 32;
+  return 64;
 }
 function koRoundName(roundIdx, totalRounds, bracketSize) {
   const remaining = totalRounds - roundIdx;
   if (remaining === 1) return 'Final';
   if (remaining === 2) return 'Semifinal';
-  if (remaining === 3) return 'Perempat Final';
-  if (remaining === 4) return '16 Besar';
-  if (remaining === 5) return '32 Besar';
-  return '64 Besar';
-}
-function getLeagueQualifiers(qualifiersMode) {
-  const mode = qualifiersMode || DB.knockout.qualifiersMode || 'top2';
-  const takeN = mode === 'top1' ? 1 : (mode === 'top2' ? 2 : 3);
-  const list = [];
-  DB.groups.forEach(g => {
-    const st = calculateStandings(g);
-    const take = Math.min(takeN, st.length);
-    st.slice(0, take).forEach((s, idx) => {
-      const team = DB.teams.find(t => t.id === s.teamId);
-      if (!team) return;
-      const grpShort = (g.name || '').replace('Grup ', '');
-      list.push({
-        id: team.id,
-        name: team.name,
-        group: g.name,
-        rank: idx + 1,
-        short: `${grpShort}-${idx + 1}`,
-        label: (idx === 0 ? 'Juara ' : idx === 1 ? 'Runner-up ' : 'Peringkat 3 ') + g.name
-      });
-    });
-  });
-  return list;
-}
-function getKnockoutPool() {
-  if (DB.competitionMode === 'league') {
-    return getLeagueQualifiers(DB.knockout.qualifiersMode);
-  }
-  return DB.teams.map(t => ({
-    id: t.id, name: t.name, group: '-', rank: 1,
-    short: teamInitials(t.name), label: t.name
-  }));
+  if (remaining === 3) return bracketSize === 8 ? 'Quarter Final' : 'Perempat Final';
+  if (remaining === 4) return 'Perempat Final';
+  if (remaining === 5) return '16 Besar';
+  if (remaining === 6) return '32 Besar';
+  return 'Babak Kualifikasi';
 }
 function buildKnockoutStructure(bracketSize, chosenSize) {
   const N = bracketSize;
@@ -1154,17 +1099,21 @@ function buildKnockoutStructure(bracketSize, chosenSize) {
     const arr = [];
     for (let i = 0; i < count; i++) {
       arr.push({
-        id: 'ko_' + uid(), phase: 'knockout',
+        id: 'ko_' + uid(),
+        phase: 'knockout',
         koRound: r + 1,
         koRoundName: koRoundName(r, totalRounds, N),
         koMatchIndex: i,
         koTotalRounds: totalRounds,
         koBracketSize: N,
         koOrder: null,
-        homeTeamId: null, awayTeamId: null,
-        homePen: null, awayPen: null,
+        homeTeamId: null,
+        awayTeamId: null,
+        homePen: null,
+        awayPen: null,
         winnerTeamId: null,
-        koNextMatchId: null, koNextSlot: null,
+        koNextMatchId: null,
+        koNextSlot: null,
         date: '', time: '', referee1: '', referee2: '', scoringBoard: '',
         events: []
       });
@@ -1184,6 +1133,12 @@ function buildKnockoutStructure(bracketSize, chosenSize) {
   DB.knockout.size = chosenSize;
   DB.knockout.championTeamId = null;
   DB.knockout.slots = new Array(N).fill(null);
+  const byeCount = N - chosenSize;
+  const byePositions = [];
+  for (let i = 0; i < N / 2 && byePositions.length < byeCount; i++) {
+    byePositions.push(i * 2 + 1);
+  }
+  byePositions.forEach(pos => { DB.knockout.slots[pos] = 'BYE'; });
   saveDB();
 }
 function getKoFirstRoundMatches() {
@@ -1213,54 +1168,66 @@ function propagateKnockoutAdvances() {
       m.winnerTeamId = m.homeTeamId;
     } else if (m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') {
       const { home: hs, away: as } = matchScore(m);
-      if (m.winnerTeamId && m.winnerTeamId !== m.homeTeamId && m.winnerTeamId !== m.awayTeamId) {
-        m.winnerTeamId = null;
+      if (m.winnerTeamId && isMatchPlayed(m)) {
+        if (m.winnerTeamId !== m.homeTeamId && m.winnerTeamId !== m.awayTeamId) m.winnerTeamId = null;
       }
-      if (isMatchPlayed(m)) {
+      if (!m.winnerTeamId && isMatchPlayed(m)) {
         if (hs > as) m.winnerTeamId = m.homeTeamId;
         else if (as > hs) m.winnerTeamId = m.awayTeamId;
         else if (m.homePen !== null && m.awayPen !== null && m.homePen !== m.awayPen) {
           m.winnerTeamId = m.homePen > m.awayPen ? m.homeTeamId : m.awayTeamId;
-        } else if (!m.winnerTeamId) {
-          m.winnerTeamId = null;
         }
-      } else {
-        m.winnerTeamId = null;
       }
     } else {
-      m.winnerTeamId = null;
+      if (m.homeTeamId === 'BYE' && m.awayTeamId === 'BYE') m.winnerTeamId = null;
+      else if (!m.homeTeamId || !m.awayTeamId) {
+        if (m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') m.winnerTeamId = null;
+      }
     }
-    if (m.koNextMatchId) {
+    if (m.koNextMatchId && m.winnerTeamId) {
       const next = matchMap[m.koNextMatchId];
       if (next) {
-        if (m.koNextSlot === 'home') next.homeTeamId = m.winnerTeamId || null;
-        else if (m.koNextSlot === 'away') next.awayTeamId = m.winnerTeamId || null;
+        if (m.koNextSlot === 'home') next.homeTeamId = m.winnerTeamId;
+        else if (m.koNextSlot === 'away') next.awayTeamId = m.winnerTeamId;
       }
     }
   }
   const finalMatch = koMatches.find(m => m.koRound === m.koTotalRounds);
   DB.knockout.championTeamId = finalMatch ? finalMatch.winnerTeamId : null;
 }
-function autoPlaceKnockoutTeams(shuffle) {
+function autoPlaceKnockoutTeams() {
   const ko = DB.knockout;
   const N = ko.bracketSize;
   const chosen = ko.size;
-  const pool = getKnockoutPool();
-  let teams = pool.slice(0, chosen);
-  if (shuffle) teams = [...teams].sort(() => Math.random() - 0.5);
-  const matchCount = N / 2;
-  const slots = new Array(N).fill('BYE');
-  let ti = 0;
-  for (let i = 0; i < matchCount && ti < teams.length; i++) {
-    slots[i * 2] = teams[ti++].id;
+  let teamsToPlace = [];
+  if (DB.competitionMode === 'knockout') {
+    teamsToPlace = DB.teams.map(t => t.id);
+    if (teamsToPlace.length > chosen) teamsToPlace = teamsToPlace.slice(0, chosen);
+  } else {
+    const qualifiersMode = ko.qualifiersMode || 'top2';
+    const groupQuals = [];
+    DB.groups.forEach(g => {
+      const st = calculateStandings(g);
+      const take = qualifiersMode === 'top1' ? 1 : (qualifiersMode === 'top2' ? 2 : 4);
+      st.slice(0, take).forEach((s, idx) => groupQuals.push({ teamId: s.teamId, rank: idx + 1, group: g.name }));
+    });
+    teamsToPlace = groupQuals.slice(0, chosen).map(x => x.teamId);
   }
-  for (let i = 0; i < matchCount && ti < teams.length; i++) {
-    slots[i * 2 + 1] = teams[ti++].id;
+  const filled = new Array(N).fill(null);
+  const r1Pairs = [];
+  for (let i = 0; i < N / 2; i++) r1Pairs.push([i * 2, i * 2 + 1]);
+  let byesLeft = N - chosen;
+  for (const pair of r1Pairs) {
+    if (byesLeft > 0) { filled[pair[1]] = 'BYE'; byesLeft--; }
   }
-  for (let i = 0; i < N && ti < teams.length; i++) {
-    if (slots[i] === 'BYE') slots[i] = teams[ti++].id;
+  const nullPositions = [];
+  for (let i = 0; i < N; i++) if (filled[i] === null) nullPositions.push(i);
+  let teamIdx = 0;
+  for (let i = 0; i < nullPositions.length && teamIdx < teamsToPlace.length; i++) {
+    filled[nullPositions[i]] = teamsToPlace[teamIdx++];
   }
-  ko.slots = slots;
+  for (let i = 0; i < N; i++) if (!filled[i]) filled[i] = 'BYE';
+  ko.slots = filled;
   syncKoFirstRoundFromSlots();
 }
 function initKnockoutBracket(size, placementMode, qualifiersMode) {
@@ -1268,11 +1235,8 @@ function initKnockoutBracket(size, placementMode, qualifiersMode) {
   buildKnockoutStructure(N, size);
   DB.knockout.placementMode = placementMode || 'auto';
   if (qualifiersMode) DB.knockout.qualifiersMode = qualifiersMode;
-  if (DB.knockout.placementMode === 'auto') {
-    autoPlaceKnockoutTeams(false);
-  } else {
-    syncKoFirstRoundFromSlots();
-  }
+  if (DB.knockout.placementMode === 'auto') autoPlaceKnockoutTeams();
+  else syncKoFirstRoundFromSlots();
   saveDB();
 }
 
@@ -1461,15 +1425,14 @@ function buildPrintDocument(title, bodyHTML, orient) {
       .team-print { margin-bottom: 14px; page-break-inside: avoid; }
       .pr-footer { margin-top: 14px; padding-top: 6px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 9px; color: #64748b; }
       .match-print-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; margin-bottom: 8px; page-break-inside: avoid; text-align: center; }
-      .ko-bracket-wrap { display: flex; gap: 3px; align-items: center; justify-content: center; width: 100%; overflow: hidden; }
-      .ko-round-col { flex: 1 1 0; min-width: 0; width: 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
-      .ko-round-title { background: #1e293b; color: #fff; padding: 2px 3px; border-radius: 4px; font-size: 7px; font-weight: 800; text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .ko-match-box { background: #f8fafc; border: 1px solid #94a3b8; border-radius: 4px; padding: 3px; display: flex; flex-direction: column; gap: 2px; }
+      .ko-bracket-wrap { display: flex; gap: 8px; align-items: center; justify-content: center; width: 100%; overflow: hidden; }
+      .ko-round-col { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+      .ko-round-title { background: #1e293b; color: #fff; padding: 4px 6px; border-radius: 6px; font-size: 9px; font-weight: 800; text-align: center; text-transform: uppercase; }
+      .ko-match-box { background: #f8fafc; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
       .ko-match-box.final { border-color: #f59e0b; background: #fffbeb; }
-      .ko-slot-row { background: #fff; border: 1px solid #cbd5e1; border-radius: 3px; padding: 2px 3px; font-size: 7px; display: flex; justify-content: space-between; gap: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ko-slot-row { background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 5px; font-size: 9px; display: flex; justify-content: space-between; }
       .ko-slot-row.winner { background: #dcfce7; border-color: #86efac; font-weight: 700; }
       .ko-slot-row.bye { background: #f1f5f9; color: #64748b; font-style: italic; }
-      .ko-slot-row.empty { color: #94a3b8; }
     </style></head><body>
     ${bodyHTML}
     <div class="pr-footer">
@@ -1817,56 +1780,13 @@ function printFinanceLedger(landscape) {
 function printKnockoutBracket(landscape) {
   const koMatches = DB.matches.filter(m => m.phase === 'knockout');
   if (koMatches.length === 0) { toast('Belum ada bagan knockout.', 'info'); return; }
-  const N = DB.knockout.bracketSize || 8;
-  let html = printHeaderHTML(`BAGAN KNOCKOUT (${N} TIM) — ${DB.settings.leagueName}`, 'BAGAN KNOCKOUT');
-  html += `<div style="width:100%;overflow:hidden;page-break-inside:avoid;">${renderKnockoutBracketMirror(true)}</div>`;
+  let html = printHeaderHTML(`BAGAN KNOCKOUT — ${DB.settings.leagueName}`, 'BAGAN KNOCKOUT');
+  html += `<div style="white-space:nowrap; overflow-x:auto; padding:6px 0;">${renderKnockoutBracketMirror(true)}</div>`;
   if (DB.knockout.championTeamId) {
     const champ = DB.teams.find(t => t.id === DB.knockout.championTeamId);
-    html += `<div style="margin-top:10px;text-align:center;font-size:12px;font-weight:800;color:#b45309">🏆 JUARA: ${esc(champ?.name || '-')}</div>`;
+    html += `<div style="margin-top:12px;text-align:center;font-size:14px;font-weight:800;color:#b45309">🏆 JUARA: ${esc(champ?.name || '-')}</div>`;
   }
   printHTMLViaIframe('Bagan Knockout', html, landscape);
-}
-function printKnockoutSchedule(landscape) {
-  const koMatches = DB.matches.filter(m => m.phase === 'knockout');
-  if (koMatches.length === 0) { toast('Belum ada jadwal knockout.', 'info'); return; }
-  const sortedKo = [...koMatches].sort((a, b) => {
-    const oa = (a.koOrder !== null && a.koOrder !== undefined) ? Number(a.koOrder) : 9999;
-    const ob = (b.koOrder !== null && b.koOrder !== undefined) ? Number(b.koOrder) : 9999;
-    if (oa !== ob) return oa - ob;
-    if ((a.koRound || 0) !== (b.koRound || 0)) return (a.koRound || 0) - (b.koRound || 0);
-    return (a.koMatchIndex || 0) - (b.koMatchIndex || 0);
-  });
-  let html = printHeaderHTML('JADWAL FASE KNOCKOUT', 'JADWAL KNOCKOUT');
-  html += `<table><thead><tr>
-    <th>Match Ke</th><th>Babak</th><th>Hari / Tanggal</th><th>Waktu</th>
-    <th>Team 1</th><th>VS</th><th>Team 2</th>
-    <th>Skor (Pen)</th><th class="wasit">Wasit 1</th><th class="wasit">Wasit 2</th>
-    <th class="board">Scoring Board</th><th>Pemenang</th>
-  </tr></thead><tbody>`;
-  sortedKo.forEach(m => {
-    const h = DB.teams.find(t => t.id === m.homeTeamId);
-    const a = DB.teams.find(t => t.id === m.awayTeamId);
-    const { home: hs, away: as } = matchScore(m);
-    const played = isMatchPlayed(m);
-    const score = played ? `${hs} - ${as}${m.homePen !== null && m.awayPen !== null ? ` (${m.homePen}-${m.awayPen})` : ''}` : '-';
-    const win = DB.teams.find(t => t.id === m.winnerTeamId);
-    html += `<tr>
-      <td><b>${m.koOrder ? 'Match ' + m.koOrder : '-'}</b></td>
-      <td>${esc(m.koRoundName || '-')}</td>
-      <td class="tl">${esc(formatDayDate(m.date) || '-')}</td>
-      <td>${esc(m.time || '-')}</td>
-      <td class="tl">${esc(h?.name || (m.homeTeamId === 'BYE' ? 'BYE' : '-'))}</td>
-      <td>VS</td>
-      <td class="tl">${esc(a?.name || (m.awayTeamId === 'BYE' ? 'BYE' : '-'))}</td>
-      <td><b>${score}</b></td>
-      <td>${esc(m.referee1 || '-')}</td>
-      <td>${esc(m.referee2 || '-')}</td>
-      <td>${esc(m.scoringBoard || '-')}</td>
-      <td>${esc(win?.name || (m.homeTeamId === 'BYE' && m.awayTeamId ? (a?.name||'-') : m.awayTeamId === 'BYE' && m.homeTeamId ? (h?.name||'-') : '-'))}</td>
-    </tr>`;
-  });
-  html += `</tbody></table>`;
-  printHTMLViaIframe('Jadwal Knockout', html, landscape);
 }
 
 /* ==================== AI GEMINI ASSISTANT ==================== */
@@ -2362,8 +2282,7 @@ function adminNav(active) {
   ];
   const btns = items.filter(([v]) => {
     if (!acc.isSuper && !(acc.views || []).includes(v)) return false;
-    if (DB.competitionMode === 'league' && v === 'adminKnockout') return false;
-    if (DB.competitionMode === 'knockout' && ['adminGroups','adminSchedule','adminStandings'].includes(v)) return false;
+    if (v === 'adminGroups' && DB.competitionMode === 'knockout' && !acc.isSuper) return false;
     return true;
   }).map(([v, key, icon]) =>
     `<button class="btn btn-sm ${active === v ? 'btn-primary' : 'btn-secondary'}" data-nav="${v}">${icon} ${esc(pn(key))}</button>`).join('');
@@ -2395,10 +2314,9 @@ function viewAdminHome() {
     ['settings', '⚙️', 'Liga, akun, regulasi kartu, AI, tarif']
   ];
   const allowedCards = allCards.filter(([v]) => {
-    if (!acc.isSuper && !(acc.views || []).includes(v)) return false;
-    if (DB.competitionMode === 'league' && v === 'adminKnockout') return false;
-    if (DB.competitionMode === 'knockout' && ['adminGroups','adminSchedule','adminStandings'].includes(v)) return false;
-    return true;
+    if (acc.isSuper) return true;
+    if (v === 'adminGroups' && DB.competitionMode === 'knockout') return false;
+    return (acc.views || []).includes(v);
   });
   return `<div class="container">
     ${embedBannerHTML()}
@@ -2731,7 +2649,6 @@ function renderKnockoutBracketMirror(isPrint) {
   if (!koMatches.length) return '';
   const totalRounds = Math.log2(ko.bracketSize);
   const N = ko.bracketSize;
-  const pool = getKnockoutPool();
 
   const getMatchBox = (m, isFinal) => {
     const h = DB.teams.find(t => t.id === m.homeTeamId);
@@ -2746,248 +2663,85 @@ function renderKnockoutBracketMirror(isPrint) {
         `<option value="${n}" ${Number(m.koOrder) === n ? 'selected' : ''}>${n}</option>`
       ).join('');
     const orderSelect = isPrint
-      ? `<div style="font-size:8px;text-align:center;margin-bottom:2px;color:#475569">Match ke-${m.koOrder ?? '-'}</div>`
-      : `<div class="ko-match-label">Match ke-${m.koOrder ?? '-'}</div>
-         <select class="ko-slot-select" data-ko-order="${m.id}">${orderOpts}</select>`;
+      ? `<div style="font-size:9px;text-align:center;margin-bottom:3px;color:#475569">Match ke-${m.koOrder ?? '-'}</div>`
+      : `<div style="margin-bottom:4px"><select class="ko-slot-select" data-ko-order="${m.id}">${orderOpts}</select></div>`;
 
     let homeSlotHTML = '', awaySlotHTML = '';
-    const isFirst = m.koRound === 1;
-    if (isFirst && !isPrint) {
+    if (m.koRound === 1 && ko.placementMode === 'manual' && !isPrint) {
       const slots = ko.slots || [];
       const hSlotIdx = m.koMatchIndex * 2;
       const aSlotIdx = m.koMatchIndex * 2 + 1;
       const makeSelect = (slotIdx, currentVal) => {
-        let opts = `<option value="">-- Pilih Tim --</option><option value="BYE" ${currentVal === 'BYE' ? 'selected' : ''}>BYE (Lolos)</option>`;
+        let opts = `<option value="">-- Pilih Tim --</option><option value="BYE" ${currentVal === 'BYE' ? 'selected' : ''}>BYE (Lolos Otomatis)</option>`;
         const usedOther = new Set(slots.filter((x, i) => i !== slotIdx && x && x !== 'BYE'));
-        pool.forEach(q => {
-          if (usedOther.has(q.id)) return;
-          opts += `<option value="${q.id}" ${currentVal === q.id ? 'selected' : ''}>${esc(q.short ? q.short + ' — ' + q.name : q.name)}</option>`;
+        DB.teams.forEach(t => {
+          if (usedOther.has(t.id)) return;
+          opts += `<option value="${t.id}" ${currentVal === t.id ? 'selected' : ''}>${esc(t.name)}</option>`;
         });
-        // fallback jika currentVal team tidak ada di pool (misal data lama)
-        if (currentVal && currentVal !== 'BYE' && !pool.some(q => q.id === currentVal)) {
-          const t = DB.teams.find(x => x.id === currentVal);
-          if (t) opts += `<option value="${t.id}" selected>${esc(t.name)}</option>`;
-        }
         return `<select class="ko-slot-select" data-ko-slot="${slotIdx}">${opts}</select>`;
       };
       homeSlotHTML = makeSelect(hSlotIdx, slots[hSlotIdx]);
       awaySlotHTML = makeSelect(aSlotIdx, slots[aSlotIdx]);
     } else {
-      homeSlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.homeTeamId ? 'winner' : ''} ${m.homeTeamId === 'BYE' ? 'bye' : (!m.homeTeamId ? 'empty' : '')}">
-        <span>${esc(m.homeTeamId ? hLabel : 'Menunggu...')}</span>${m.winnerTeamId === m.homeTeamId ? '<span>✓</span>' : ''}</div>`;
-      awaySlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.awayTeamId ? 'winner' : ''} ${m.awayTeamId === 'BYE' ? 'bye' : (!m.awayTeamId ? 'empty' : '')}">
-        <span>${esc(m.awayTeamId ? aLabel : 'Menunggu...')}</span>${m.winnerTeamId === m.awayTeamId ? '<span>✓</span>' : ''}</div>`;
+      homeSlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.homeTeamId ? 'winner' : ''} ${m.homeTeamId === 'BYE' ? 'bye' : ''}"><span>${esc(hLabel)}</span>${m.winnerTeamId === m.homeTeamId ? '<span>✓</span>' : ''}</div>`;
+      awaySlotHTML = `<div class="ko-slot-row ${m.winnerTeamId === m.awayTeamId ? 'winner' : ''} ${m.awayTeamId === 'BYE' ? 'bye' : ''}"><span>${esc(aLabel)}</span>${m.winnerTeamId === m.awayTeamId ? '<span>✓</span>' : ''}</div>`;
     }
 
     let scoreInfo = '';
-    const canPlay = m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE';
-    if (canPlay) {
+    if (m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE') {
       if (isPrint) {
-        scoreInfo = `<div style="font-size:9px;text-align:center;font-weight:bold;margin-top:2px">Skor: ${played ? `${hs} - ${as}` : '-'}${m.homePen !== null && m.awayPen !== null ? ` (Pen ${m.homePen}-${m.awayPen})` : ''}</div>`;
+        scoreInfo = `<div style="font-size:10px;text-align:center;font-weight:bold;margin-top:3px">${played ? `${hs} - ${as}` : 'vs'}</div>`;
       } else {
         scoreInfo = `<div class="ko-meta-row">
-          <span>Skor: <b>${played ? `${hs}-${as}` : '-'}</b>${m.homePen !== null && m.awayPen !== null ? ` (P ${m.homePen}-${m.awayPen})` : ''}</span>
+          <span>Skor: <b>${played ? `${hs}-${as}` : '-'}</b>${m.homePen !== null && m.awayPen !== null ? ` (Pen ${m.homePen}-${m.awayPen})` : ''}</span>
           <button class="btn btn-primary btn-xs" data-live-match="${m.id}">⚡ Kelola</button>
         </div>`;
       }
     } else if (isPrint) {
-      scoreInfo = `<div style="font-size:8px;text-align:center;color:#64748b">BYE / Lolos</div>`;
+      scoreInfo = `<div style="font-size:9px;text-align:center;color:#64748b">BYE</div>`;
     } else {
-      scoreInfo = `<div class="ko-meta-row"><span>${m.homeTeamId === 'BYE' || m.awayTeamId === 'BYE' ? 'BYE / Lolos Otomatis' : 'Menunggu Tim'}</span></div>`;
+      scoreInfo = `<div class="ko-meta-row"><span>BYE / Lolos Otomatis</span></div>`;
     }
 
     return `<div class="ko-match-box ${isFinal ? 'final' : ''}">
-      ${orderSelect}${homeSlotHTML}<div style="text-align:center;font-size:9px;font-weight:800;color:#94a3b8">VS</div>${awaySlotHTML}${scoreInfo}
+      ${orderSelect}${homeSlotHTML}${awaySlotHTML}${scoreInfo}
     </div>`;
   };
 
   const leftCols = [];
-  for (let r = 0; r < totalRounds - 1; r++) {
-    const matches = koMatches.filter(m => m.koRound === r + 1).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
-    const half = Math.ceil(matches.length / 2);
-    const part = matches.slice(0, half);
-    leftCols.push(`<div class="ko-round-col">
-      <div class="ko-round-title">${esc(part[0]?.koRoundName || koRoundName(r, totalRounds, N))}</div>
-      ${part.map(m => getMatchBox(m, false)).join('')}
+  for (let r = 1; r < totalRounds; r++) {
+    const rMatches = koMatches.filter(m => m.koRound === r).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
+    const half = Math.ceil(rMatches.length / 2);
+    const leftPart = rMatches.slice(0, half);
+    const rName = leftPart[0]?.koRoundName || koRoundName(r - 1, totalRounds, N);
+    leftCols.push(`<div class="ko-round-col" style="min-width:${isPrint ? '150px' : '210px'}">
+      <div class="ko-round-title">${esc(rName)}</div>
+      ${leftPart.map(m => getMatchBox(m, false)).join('')}
     </div>`);
   }
+
   const rightCols = [];
-  for (let r = totalRounds - 2; r >= 0; r--) {
-    const matches = koMatches.filter(m => m.koRound === r + 1).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
-    const half = Math.ceil(matches.length / 2);
-    const part = matches.slice(half);
-    rightCols.push(`<div class="ko-round-col">
-      <div class="ko-round-title">${esc(part[0]?.koRoundName || koRoundName(r, totalRounds, N))}</div>
-      ${part.map(m => getMatchBox(m, false)).join('')}
+  for (let r = totalRounds - 1; r >= 1; r--) {
+    const rMatches = koMatches.filter(m => m.koRound === r).sort((a, b) => a.koMatchIndex - b.koMatchIndex);
+    const half = Math.ceil(rMatches.length / 2);
+    const rightPart = rMatches.slice(half);
+    const rName = rightPart[0]?.koRoundName || koRoundName(r - 1, totalRounds, N);
+    rightCols.push(`<div class="ko-round-col" style="min-width:${isPrint ? '150px' : '210px'}">
+      <div class="ko-round-title">${esc(rName)}</div>
+      ${rightPart.map(m => getMatchBox(m, false)).join('')}
     </div>`);
   }
+
   const finalMatch = koMatches.find(m => m.koRound === totalRounds);
-  const centerCol = `<div class="ko-round-col" style="min-width:200px;justify-content:center;align-items:center;display:flex;flex-direction:column;gap:6px">
-    <div style="font-size:30px">🏆</div>
+  const finalBox = finalMatch ? getMatchBox(finalMatch, true) : '';
+  const centerCol = `<div class="ko-round-col" style="min-width:${isPrint ? '170px' : '230px'};justify-content:center;align-items:center;display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:34px">🏆</div>
     <div class="ko-round-title" style="width:100%">FINAL</div>
-    ${finalMatch ? getMatchBox(finalMatch, true) : ''}
+    ${finalBox}
   </div>`;
 
-  return `<div class="ko-bracket-wrap">${leftCols.join('')}${centerCol}${rightCols.join('')}</div>`;
-}
-
-function renderKnockoutPanelHTML(isStandalonePage) {
-  const ko = DB.knockout || { enabled: false, size: 8, bracketSize: 8, placementMode: 'auto', qualifiersMode: 'top2', slots: [], championTeamId: null };
-  const isLeague = DB.competitionMode === 'league';
-  const koMatches = DB.matches.filter(m => m.phase === 'knockout');
-  const hasBracket = koMatches.length > 0;
-  const pool = getKnockoutPool();
-  const usedSet = new Set((ko.slots || []).filter(x => x && x !== 'BYE'));
-  const maxChoice = isLeague ? Math.min(30, pool.length || 30) : Math.min(30, DB.teams.length || 30);
-  const sizes = [];
-  for (let i = 4; i <= 30; i++) sizes.push(i);
-
-  const sizeOpts = sizes.map(n => `<option value="${n}" ${ko.size === n ? 'selected' : ''}>${n} Tim ${n!==4&&n!==8&&n!==16 ? '(Bagan '+powerOfTwoBracket(n)+' + BYE)' : '(Bagan '+powerOfTwoBracket(n)+')'}</option>`).join('');
-  const qualOpts = isLeague ? `
-    <div class="form-group">
-      <label>Kualifikasi tiap Grup</label>
-      <select id="koQualifiersSelect">
-        <option value="top1" ${ko.qualifiersMode === 'top1' ? 'selected' : ''}>1 Teratas (Juara Grup)</option>
-        <option value="top2" ${ko.qualifiersMode === 'top2' ? 'selected' : ''}>2 Teratas (Juara & Runner-up)</option>
-        <option value="top3" ${ko.qualifiersMode === 'top3' ? 'selected' : ''}>3 Teratas tiap Grup</option>
-      </select>
-    </div>` : '';
-
-  let setupHTML = '';
-  if (!hasBracket || !ko.enabled) {
-    setupHTML = `<div class="card" style="${isStandalonePage ? '' : 'background:#f8fafc;border:1.5px dashed #cbd5e1;'}">
-      <h3 style="font-size:15px;margin-bottom:4px">Konfigurasi Bagan Knockout</h3>
-      <p class="muted" style="margin-bottom:10px">${isLeague ? 'Tentukan kualifikasi dari klasemen grup, jumlah tim bagan, lalu undi/tempatkan tim.' : 'Tentukan jumlah tim dan mode penempatan bagan.'}</p>
-      <div class="setup-row">
-        ${qualOpts}
-        <div class="form-group">
-          <label>Jumlah Tim / Bagan</label>
-          <select id="koSizeSelect">${sizeOpts}</select>
-        </div>
-        <div class="form-group">
-          <label>Mode Penempatan Tim</label>
-          <select id="koPlacementSelect">
-            <option value="auto" ${ko.placementMode === 'auto' ? 'selected' : ''}>Otomatis oleh Sistem</option>
-            <option value="manual" ${ko.placementMode === 'manual' ? 'selected' : ''}>Manual via Dropdown</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>&nbsp;</label>
-          <button class="btn btn-primary btn-sm" id="btnInitKoBracket">⚡ Bentuk Bagan</button>
-        </div>
-      </div>
-      <div class="mt-2">
-        <strong style="font-size:12px">Pool Tim Lolos (${pool.length} tim):</strong>
-        <div class="pool-wrap">
-          ${pool.length === 0 ? '<span class="muted">Belum ada tim lolos / terdaftar.</span>' : pool.map(q =>
-            `<span class="pool-item ${usedSet.has(q.id)?'used':''}"><span class="seed">${esc(q.short)}</span> ${esc(q.name)}</span>`
-          ).join('')}
-        </div>
-      </div>
-    </div>`;
-  }
-
-  let bracketCardHTML = '';
-  if (hasBracket) {
-    const champTeam = DB.teams.find(t => t.id === ko.championTeamId);
-    bracketCardHTML = `<div class="card">
-      <div class="topbar" style="margin-bottom:8px">
-        <div><h3 style="font-size:15px;margin:0">🏆 Bagan Knockout (${ko.bracketSize} Tim)</h3>
-          <p class="muted" style="font-size:11px">Pilihan ${ko.size} tim · Mode: ${ko.placementMode === 'manual' ? 'Manual' : 'Otomatis'} · Terisi ${usedSet.size}/${ko.size}</p></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-success btn-sm" id="btnAutoDraw">🎲 Acak Pengundian</button>
-          <button class="btn btn-warning btn-sm" id="btnResetDraw">🔄 Reset Slot</button>
-          <button class="btn btn-secondary btn-sm" id="btnPrintKoPortrait">🖨️ Print Portrait</button>
-          <button class="btn btn-secondary btn-sm" id="btnPrintKoLandscape">🖨️ Print Landscape</button>
-          <button class="btn btn-danger btn-sm" id="btnResetKoBracket">🗑️ Hapus Bagan</button>
-        </div>
-      </div>
-      ${champTeam ? `<div class="alert alert-success" style="text-align:center;font-size:14px;font-weight:800">🏆 JUARA KNOCKOUT: ${esc(champTeam.name)}</div>` : ''}
-      <div class="mt-2">
-        <strong style="font-size:12px">Pool Tim (${pool.length}):</strong>
-        <div class="pool-wrap">
-          ${pool.map(q => `<span class="pool-item ${usedSet.has(q.id)?'used':''}"><span class="seed">${esc(q.short)}</span> ${esc(q.name)}</span>`).join('')}
-        </div>
-      </div>
-      ${renderKnockoutBracketMirror(false)}
-    </div>
-    ${renderKnockoutScheduleTableHTML()}
-    `;
-  }
-  return setupHTML + bracketCardHTML;
-}
-
-function renderKnockoutScheduleTableHTML() {
-  const koMatches = DB.matches.filter(m => m.phase === 'knockout');
-  if (!koMatches.length) return '';
-  const refs = DB.settings.referees || [], boards = DB.settings.scoringBoards || [];
-  const sortedKo = [...koMatches].sort((a, b) => {
-    const oa = (a.koOrder !== null && a.koOrder !== undefined) ? Number(a.koOrder) : 9999;
-    const ob = (b.koOrder !== null && b.koOrder !== undefined) ? Number(b.koOrder) : 9999;
-    if (oa !== ob) return oa - ob;
-    if ((a.koRound || 0) !== (b.koRound || 0)) return (a.koRound || 0) - (b.koRound || 0);
-    return (a.koMatchIndex || 0) - (b.koMatchIndex || 0);
-  });
-  const orderOptsFor = (m) => `<option value="">--</option>` +
-    Array.from({length: 64}, (_, i) => i + 1).map(n =>
-      `<option value="${n}" ${Number(m.koOrder) === n ? 'selected' : ''}>Match ${n}</option>`
-    ).join('');
-
-  return `<div class="card">
-    <div class="topbar" style="margin-bottom:8px">
-      <div><h3 style="font-size:15px;margin:0">Jadwal & Pengaturan Pertandingan Knockout</h3>
-        <p class="muted" style="font-size:11px">Urutan otomatis mengikuti Match Ke yang dipilih di bagan atas.</p></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-secondary btn-sm" id="btnPrintKoSchedPortrait">🖨️ Print Jadwal (P)</button>
-        <button class="btn btn-secondary btn-sm" id="btnPrintKoSchedLandscape">🖨️ Print Jadwal (L)</button>
-      </div>
-    </div>
-    <div class="schedule-scroll"><table class="schedule-table">
-      <thead><tr>
-        <th>Match Ke</th><th>Babak</th><th>Tanggal</th><th>Waktu</th>
-        <th>Team 1</th><th>VS</th><th>Team 2</th>
-        <th>Skor</th><th>Penalti (H-A)</th>
-        <th class="wasit">Wasit 1</th><th class="wasit">Wasit 2</th>
-        <th class="board">Board</th><th>Aksi</th>
-      </tr></thead><tbody>
-      ${sortedKo.map(m => {
-        const h = DB.teams.find(t => t.id === m.homeTeamId);
-        const a = DB.teams.find(t => t.id === m.awayTeamId);
-        const { home: hs, away: as } = matchScore(m);
-        const canPlay = m.homeTeamId && m.awayTeamId && m.homeTeamId !== 'BYE' && m.awayTeamId !== 'BYE';
-        return `<tr>
-          <td><select data-ko-order-table="${m.id}">${orderOptsFor(m)}</select></td>
-          <td>${esc(m.koRoundName)}</td>
-          <td><input type="date" data-ko-field="date" data-match-id="${m.id}" value="${esc(m.date)}"></td>
-          <td><input type="time" data-ko-field="time" data-match-id="${m.id}" value="${esc(m.time)}"></td>
-          <td class="team-cell">${esc(h?.name || (m.homeTeamId === 'BYE' ? 'BYE' : '-'))}</td>
-          <td>VS</td>
-          <td class="team-cell">${esc(a?.name || (m.awayTeamId === 'BYE' ? 'BYE' : '-'))}</td>
-          <td><b>${isMatchPlayed(m) ? `${hs} - ${as}` : '-'}</b></td>
-          <td>${canPlay ? `<input type="number" min="0" data-ko-pen="home" data-match-id="${m.id}" value="${m.homePen ?? ''}" placeholder="H" style="width:38px"> - <input type="number" min="0" data-ko-pen="away" data-match-id="${m.id}" value="${m.awayPen ?? ''}" placeholder="A" style="width:38px">` : '-'}</td>
-          <td><select data-ko-field="referee1" data-match-id="${m.id}">${selectOptionsHTML(refs, m.referee1, '-- Wasit 1 --')}</select></td>
-          <td><select data-ko-field="referee2" data-match-id="${m.id}">${selectOptionsHTML(refs, m.referee2, '-- Wasit 2 --')}</select></td>
-          <td><select data-ko-field="scoringBoard" data-match-id="${m.id}">${selectOptionsHTML(boards, m.scoringBoard, '-- Board --')}</select></td>
-          <td>${canPlay ? `<button class="btn btn-primary btn-xs" data-live-match="${m.id}">⚡ Kelola</button>` : '<span class="muted">BYE</span>'}</td>
-        </tr>`;
-      }).join('')}
-      </tbody></table></div>
-  </div>`;
-}
-
-function viewAdminKnockout() {
-  return `<div class="container">
-    ${embedBannerHTML()}
-    ${adminNav('adminKnockout')}${flashHTML()}
-    <div class="card" style="border:2px solid #6366f1;">
-      <div class="topbar" style="margin-bottom:4px">
-        <div><h3 style="font-size:15px;margin-bottom:2px">⚙️ Mode: Knockout Penuh (Gugur Tunggal)</h3>
-        <p class="muted" style="font-size:12px">Menu Pembagian Grup, Jadwal Liga, dan Klasemen disembunyikan. Klik tombol di kanan untuk kembali ke Sistem Liga (Grup + Knockout).</p></div>
-        <button class="btn btn-secondary btn-sm" id="btnModeLeagueBack">🏆 Pindah ke Sistem Liga</button>
-      </div>
-    </div>
-    ${renderKnockoutPanelHTML(true)}
-    ${state.liveMatchId ? liveConsoleHTML() : ''}
+  return `<div class="ko-bracket-wrap" style="align-items:center; ${isPrint ? 'gap:6px;' : ''}">
+    ${leftCols.join('')}${centerCol}${rightCols.join('')}
   </div>`;
 }
 
@@ -3512,8 +3266,14 @@ function renderFloatingTimer() {
 /* ---------- KLASEMEN ---------- */
 function viewAdminStandings() {
   const groups = DB.groups;
+  if (DB.competitionMode === 'knockout' && groups.length === 0) {
+    return `<div class="container">${adminNav('adminStandings')}${flashHTML()}
+      <div class="card"><h3 style="font-size:16px">Klasemen</h3>
+      <div class="empty">Mode kompetisi saat ini Knockout Penuh (tidak menggunakan klasemen grup). Silakan lihat Bagan Knockout.</div>
+      <button class="btn btn-primary btn-sm" data-nav="adminKnockout">🏆 Bagan Knockout</button></div></div>`;
+  }
   if (groups.length === 0) {
-    return `<div class="container">${embedBannerHTML()}${adminNav('adminStandings')}${flashHTML()}
+    return `<div class="container">${adminNav('adminStandings')}${flashHTML()}
       <div class="card"><h3 style="font-size:16px;margin-bottom:4px">${esc(pn('adminStandings'))}</h3>
       <div class="empty">Belum ada grup. Buat grup dulu di menu ${esc(pn('adminGroups'))}.</div></div></div>`;
   }
@@ -3525,7 +3285,7 @@ function viewAdminStandings() {
       const circles = s.last5.length
         ? s.last5.map(f => `<span class="fc ${f}">${f === 'W' ? '✓' : f === 'L' ? '✕' : '−'}</span>`).join('')
         : '<span class="muted">-</span>';
-      return `<tr class="${idx < 2 ? 'top-2' : ''}">
+      return `<tr>
         <td class="rank-num">${idx + 1}</td>
         <td class="left"><div class="club-cell">${teamBadgeHTML(team, 26)} <span>${esc(team?.name || '?')}</span></div></td>
         <td>${s.played}</td><td>${s.won}</td><td>${s.drawn}</td><td>${s.lost}</td>
@@ -3543,13 +3303,6 @@ function viewAdminStandings() {
         <th>GM</th><th>GK</th><th>SG</th><th>Poin</th><th>5 Terakhir</th></tr></thead>
         <tbody>${rows}</tbody></table></div></div>`;
   }).join('');
-
-  const knockoutSection = `<div class="mt-3" style="border-top:3px solid #6366f1;padding-top:16px">
-    <h2 style="font-size:18px;margin-bottom:4px">⚔️ Fase Knockout (Lanjutan Liga)</h2>
-    <p class="muted" style="margin-bottom:10px">Juara/Runner-up/3 Teratas tiap grup otomatis masuk ke pool tim lolos. Undi/tempatkan tim ke bagan di bawah.</p>
-    ${renderKnockoutPanelHTML(false)}
-  </div>`;
-
   return `<div class="container">
     ${embedBannerHTML()}
     ${adminNav('adminStandings')}${flashHTML()}
@@ -3557,12 +3310,10 @@ function viewAdminStandings() {
       <div class="topbar" style="margin-bottom:4px">
         <div><h3 style="font-size:16px">${esc(pn('adminStandings'))}</h3>
         <p class="muted">T: Tanding · M: Menang · S: Seri · K: Kalah · GM: Gol Masuk · GK: Gol Kemasukan · SG: Selisih Gol</p></div>
-        <button class="btn btn-secondary btn-sm" id="btnPrintAllStandings">🖨️ Print Klasemen</button>
+        <button class="btn btn-secondary btn-sm" id="btnPrintAllStandings">🖨️ Print Semua</button>
       </div>
     </div>
     <div class="card">${groupsHTML}</div>
-    ${knockoutSection}
-    ${state.liveMatchId ? liveConsoleHTML() : ''}
   </div>`;
 }
 
@@ -3955,22 +3706,16 @@ function viewSettings() {
   return `<div class="container">
     ${embedBannerHTML()}
     ${adminNav('settings')}${flashHTML()}
-    <div class="card" style="border:2px solid #6366f1;">
-      <h3 style="font-size:16px;margin-bottom:6px">⚙️ Mode Kompetisi Aktif</h3>
-      <p class="muted" style="margin-bottom:10px">
-        Saat ini: <b>${DB.competitionMode === 'knockout' ? 'Knockout Penuh (Gugur Tunggal)' : 'Sistem Liga (Grup + Knockout)'}</b>.
-        ${DB.competitionMode === 'knockout'
-          ? 'Menu Pembagian Grup, Jadwal Liga, dan Klasemen sedang disembunyikan.'
-          : 'Menu Bagan Knockout mandiri sedang disembunyikan (fase knockout ada di bawah Klasemen).'}
-      </p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn ${DB.competitionMode === 'league' ? 'btn-primary' : 'btn-success'} btn-sm" id="btnModeLeagueSetting">
-          🏆 ${DB.competitionMode === 'knockout' ? 'Kembali ke Sistem Liga (Grup + Knockout)' : 'Sistem Liga (Grup + Knockout) — Aktif'}
-        </button>
-        <button class="btn ${DB.competitionMode === 'knockout' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeKnockoutSetting">
-          ⚔️ ${DB.competitionMode === 'league' ? 'Pindah ke Knockout Penuh (Gugur Tunggal)' : 'Knockout Penuh (Gugur Tunggal) — Aktif'}
-        </button>
-      </div>
+
+    <div class="card">
+      <div class="topbar" style="margin-bottom:6px">
+        <div><h3 style="font-size:16px;margin-bottom:4px">👥 Manajemen Akun &amp; Hak Akses Petugas</h3>
+          <p class="muted">Atur akun Super Admin, Bendahara, Scoring Board, Admin Liga, serta ceklis halaman yang boleh diakses.</p></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-info btn-sm" id="btnOpenAdminSelfPass">🔑 Ganti Password Saya</button>
+          <button class="btn btn-primary btn-sm" id="btnAddAdminAcc">+ Tambah Akun</button>
+        </div>
+      </div>${accountsHTML}
     </div>
 
     <div class="card" style="border:2px solid #f59e0b;">
@@ -4545,50 +4290,6 @@ function bindEvents() {
   /* KNOCKOUT PAGE & MATCH KE */
   const btnInitKoBracket = document.getElementById('btnInitKoBracket');
   if (btnInitKoBracket) btnInitKoBracket.onclick = () => {
-    const btnAutoDraw = document.getElementById('btnAutoDraw');
-  if (btnAutoDraw) btnAutoDraw.onclick = () => {
-    autoPlaceKnockoutTeams(true);
-    toast('Pengundian otomatis selesai.', 'success');
-    render();
-  };
-  const btnResetDraw = document.getElementById('btnResetDraw');
-  if (btnResetDraw) btnResetDraw.onclick = () => {
-    ffConfirm('Reset semua slot tim di bagan?', () => {
-      DB.knockout.slots = new Array(DB.knockout.bracketSize).fill(null);
-      DB.matches.forEach(m => {
-        if (m.phase === 'knockout') {
-          m.homeTeamId = null; m.awayTeamId = null; m.winnerTeamId = null;
-          m.homePen = null; m.awayPen = null; m.events = [];
-        }
-      });
-      syncKoFirstRoundFromSlots();
-      saveDB(); toast('Slot bagan direset.', 'success'); render();
-    });
-  };
-  const btnModeLeagueBack = document.getElementById('btnModeLeagueBack');
-  if (btnModeLeagueBack) btnModeLeagueBack.onclick = () => {
-    ffConfirm('Pindah ke Sistem Liga (Grup + Knockout)?', () => {
-      DB.competitionMode = 'league'; saveDB(); toast('Mode: Sistem Liga', 'success'); navigate('adminGroups');
-    });
-  };
-    const btnModeLeagueSetting = document.getElementById('btnModeLeagueSetting');
-  if (btnModeLeagueSetting) btnModeLeagueSetting.onclick = () => {
-    if (DB.competitionMode === 'league') {
-      toast('Sudah berada di Sistem Liga.', 'info');
-      navigate('adminGroups');
-      return;
-    }
-    ffConfirm('Kembali ke Sistem Liga (Grup + Knockout)? Menu Pembagian Grup, Jadwal, dan Klasemen akan diaktifkan kembali.', () => {
-      DB.competitionMode = 'league';
-      saveDB();
-      toast('Mode: Sistem Liga aktif kembali.', 'success');
-      navigate('adminGroups');
-    });
-  };
-  const btnPrintKoSchedPortrait = document.getElementById('btnPrintKoSchedPortrait');
-  if (btnPrintKoSchedPortrait) btnPrintKoSchedPortrait.onclick = () => printKnockoutSchedule(false);
-  const btnPrintKoSchedLandscape = document.getElementById('btnPrintKoSchedLandscape');
-  if (btnPrintKoSchedLandscape) btnPrintKoSchedLandscape.onclick = () => printKnockoutSchedule(true);
     const size = parseInt(document.getElementById('koSizeSelect').value, 10) || 8;
     const placementMode = document.getElementById('koPlacementSelect').value;
     const qualEl = document.getElementById('koQualifiersSelect');
