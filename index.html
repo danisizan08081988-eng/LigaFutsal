@@ -3955,24 +3955,22 @@ function viewSettings() {
   return `<div class="container">
     ${embedBannerHTML()}
     ${adminNav('settings')}${flashHTML()}
-        <div class="card" style="border:2px solid #6366f1;">
+    <div class="card" style="border:2px solid #6366f1;">
       <h3 style="font-size:16px;margin-bottom:6px">⚙️ Mode Kompetisi Aktif</h3>
-      <p class="muted" style="margin-bottom:10px">Saat ini: <b>${DB.competitionMode === 'knockout' ? 'Knockout Penuh (Gugur Tunggal)' : 'Sistem Liga (Grup + Knockout)'}</b>. Pilih untuk beralih mode (menu yang tidak relevan otomatis disembunyikan).</p>
+      <p class="muted" style="margin-bottom:10px">
+        Saat ini: <b>${DB.competitionMode === 'knockout' ? 'Knockout Penuh (Gugur Tunggal)' : 'Sistem Liga (Grup + Knockout)'}</b>.
+        ${DB.competitionMode === 'knockout'
+          ? 'Menu Pembagian Grup, Jadwal Liga, dan Klasemen sedang disembunyikan.'
+          : 'Menu Bagan Knockout mandiri sedang disembunyikan (fase knockout ada di bawah Klasemen).'}
+      </p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn ${DB.competitionMode === 'league' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeLeagueSetting">🏆 Sistem Liga (Grup + Knockout)</button>
-        <button class="btn ${DB.competitionMode === 'knockout' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeKnockoutSetting">⚔️ Knockout Penuh (Gugur Tunggal)</button>
+        <button class="btn ${DB.competitionMode === 'league' ? 'btn-primary' : 'btn-success'} btn-sm" id="btnModeLeagueSetting">
+          🏆 ${DB.competitionMode === 'knockout' ? 'Kembali ke Sistem Liga (Grup + Knockout)' : 'Sistem Liga (Grup + Knockout) — Aktif'}
+        </button>
+        <button class="btn ${DB.competitionMode === 'knockout' ? 'btn-primary' : 'btn-secondary'} btn-sm" id="btnModeKnockoutSetting">
+          ⚔️ ${DB.competitionMode === 'league' ? 'Pindah ke Knockout Penuh (Gugur Tunggal)' : 'Knockout Penuh (Gugur Tunggal) — Aktif'}
+        </button>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="topbar" style="margin-bottom:6px">
-        <div><h3 style="font-size:16px;margin-bottom:4px">👥 Manajemen Akun &amp; Hak Akses Petugas</h3>
-          <p class="muted">Atur akun Super Admin, Bendahara, Scoring Board, Admin Liga, serta ceklis halaman yang boleh diakses.</p></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-info btn-sm" id="btnOpenAdminSelfPass">🔑 Ganti Password Saya</button>
-          <button class="btn btn-primary btn-sm" id="btnAddAdminAcc">+ Tambah Akun</button>
-        </div>
-      </div>${accountsHTML}
     </div>
 
     <div class="card" style="border:2px solid #f59e0b;">
@@ -4573,14 +4571,18 @@ function bindEvents() {
       DB.competitionMode = 'league'; saveDB(); toast('Mode: Sistem Liga', 'success'); navigate('adminGroups');
     });
   };
-  const btnModeLeagueSetting = document.getElementById('btnModeLeagueSetting');
+    const btnModeLeagueSetting = document.getElementById('btnModeLeagueSetting');
   if (btnModeLeagueSetting) btnModeLeagueSetting.onclick = () => {
-    DB.competitionMode = 'league'; saveDB(); toast('Mode: Sistem Liga (Grup + Knockout)', 'success'); render();
-  };
-  const btnModeKnockoutSetting = document.getElementById('btnModeKnockoutSetting');
-  if (btnModeKnockoutSetting) btnModeKnockoutSetting.onclick = () => {
-    ffConfirm('Pindah ke Knockout Penuh (Gugur Tunggal)?', () => {
-      DB.competitionMode = 'knockout'; saveDB(); toast('Mode: Knockout Penuh', 'success'); navigate('adminKnockout');
+    if (DB.competitionMode === 'league') {
+      toast('Sudah berada di Sistem Liga.', 'info');
+      navigate('adminGroups');
+      return;
+    }
+    ffConfirm('Kembali ke Sistem Liga (Grup + Knockout)? Menu Pembagian Grup, Jadwal, dan Klasemen akan diaktifkan kembali.', () => {
+      DB.competitionMode = 'league';
+      saveDB();
+      toast('Mode: Sistem Liga aktif kembali.', 'success');
+      navigate('adminGroups');
     });
   };
   const btnPrintKoSchedPortrait = document.getElementById('btnPrintKoSchedPortrait');
