@@ -4587,40 +4587,6 @@ function bindEvents() {
   if (btnPrintKoSchedPortrait) btnPrintKoSchedPortrait.onclick = () => printKnockoutSchedule(false);
   const btnPrintKoSchedLandscape = document.getElementById('btnPrintKoSchedLandscape');
   if (btnPrintKoSchedLandscape) btnPrintKoSchedLandscape.onclick = () => printKnockoutSchedule(true);
-  const btnResetDraw = document.getElementById('btnResetDraw');
-  if (btnResetDraw) btnResetDraw.onclick = () => {
-    ffConfirm('Reset semua slot tim di bagan?', () => {
-      DB.knockout.slots = new Array(DB.knockout.bracketSize).fill(null);
-      DB.matches.forEach(m => {
-        if (m.phase === 'knockout') {
-          m.homeTeamId = null; m.awayTeamId = null; m.winnerTeamId = null;
-          m.homePen = null; m.awayPen = null; m.events = [];
-        }
-      });
-      syncKoFirstRoundFromSlots();
-      saveDB(); toast('Slot bagan direset.', 'success'); render();
-    });
-  };
-  const btnModeLeagueBack = document.getElementById('btnModeLeagueBack');
-  if (btnModeLeagueBack) btnModeLeagueBack.onclick = () => {
-    ffConfirm('Pindah ke Sistem Liga (Grup + Knockout)?', () => {
-      DB.competitionMode = 'league'; saveDB(); toast('Mode: Sistem Liga', 'success'); navigate('adminGroups');
-    });
-  };
-  const btnModeLeagueSetting = document.getElementById('btnModeLeagueSetting');
-  if (btnModeLeagueSetting) btnModeLeagueSetting.onclick = () => {
-    DB.competitionMode = 'league'; saveDB(); toast('Mode: Sistem Liga (Grup + Knockout)', 'success'); render();
-  };
-  const btnModeKnockoutSetting = document.getElementById('btnModeKnockoutSetting');
-  if (btnModeKnockoutSetting) btnModeKnockoutSetting.onclick = () => {
-    ffConfirm('Pindah ke Knockout Penuh (Gugur Tunggal)?', () => {
-      DB.competitionMode = 'knockout'; saveDB(); toast('Mode: Knockout Penuh', 'success'); navigate('adminKnockout');
-    });
-  };
-  const btnPrintKoSchedPortrait = document.getElementById('btnPrintKoSchedPortrait');
-  if (btnPrintKoSchedPortrait) btnPrintKoSchedPortrait.onclick = () => printKnockoutSchedule(false);
-  const btnPrintKoSchedLandscape = document.getElementById('btnPrintKoSchedLandscape');
-  if (btnPrintKoSchedLandscape) btnPrintKoSchedLandscape.onclick = () => printKnockoutSchedule(true);
     const size = parseInt(document.getElementById('koSizeSelect').value, 10) || 8;
     const placementMode = document.getElementById('koPlacementSelect').value;
     const qualEl = document.getElementById('koQualifiersSelect');
