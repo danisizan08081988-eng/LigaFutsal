@@ -4553,12 +4553,6 @@ function bindEvents() {
     toast('Pengundian otomatis selesai.', 'success');
     render();
   };
-      const btnAutoDraw = document.getElementById('btnAutoDraw');
-  if (btnAutoDraw) btnAutoDraw.onclick = () => {
-    autoPlaceKnockoutTeams(true);
-    toast('Pengundian otomatis selesai.', 'success');
-    render();
-  };
   const btnResetDraw = document.getElementById('btnResetDraw');
   if (btnResetDraw) btnResetDraw.onclick = () => {
     ffConfirm('Reset semua slot tim di bagan?', () => {
